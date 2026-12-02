@@ -163,8 +163,9 @@ of the diff — nothing is evicted from it.
 | `stat` | Report `+N -M, K hunks` as a notification only (no window by default — see `stat_list` below) |
 
 **Side labels** — the unified-diff header (`--- <source>` / `+++ <target>`)
-and the scratch-buffer names (`[Diff:source] <label>`, `[Diff:target]
-<label>`, `[Diff:base] <label>`) use the specifier as written, which reads well
+and the scratch-buffer names (`diff://[Diff:source] <label>`, `diff://[Diff:target]
+<label>`, `diff://[Diff:base] <label>`; the `diff://` keeps Neovim from turning
+the name into a path under the cwd, with `\` on Windows) use the specifier as written, which reads well
 for a file path, `clipboard`, `git:{rev}` or a URL. A **buffer number** is the
 exception — `--- 7` says nothing — so it is labelled by that buffer's own
 name, shortened relative to the cwd/`$HOME` (`--- lua/old.lua`); an unnamed

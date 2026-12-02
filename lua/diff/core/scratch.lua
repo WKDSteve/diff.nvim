@@ -16,16 +16,23 @@ local M = {}
 ---@type integer[]  Tracked scratch buffer handles
 local _bufs = {}
 
+---The scheme every scratch buffer name starts with. Neovim takes any other
+---buffer name for a file path: it puts the cwd in front ("[Diff:target]
+---git:HEAD" becomes "/home/me/project/[Diff:target] git:HEAD") and on Windows
+---turns every "/" of a label into "\". A name that starts like a URL
+---("scheme://") is kept exactly as given, `buftype=nofile` or not.
+M.SCHEME = "diff://"
+
 ---Create a non-modifiable scratch buffer, populate it, track it, and return it.
 ---@param lines string[]
----@param name string
+---@param name string  Shown as `diff://<name>`, e.g. `diff://[Diff:target] git:HEAD`
 ---@param filetype? string  Optional filetype (e.g. "diff" for inline view)
 ---@return integer bufnr
 function M.create(lines, name, filetype)
   local bufnr = api.nvim_create_buf(false, true)
 
   -- nvim_buf_set_name can throw on duplicate names; keep it non-fatal.
-  pcall(api.nvim_buf_set_name, bufnr, name)
+  pcall(api.nvim_buf_set_name, bufnr, M.SCHEME .. name)
   api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
 
   vim.bo[bufnr].buftype = "nofile"

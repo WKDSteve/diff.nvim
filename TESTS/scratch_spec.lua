@@ -29,6 +29,15 @@ return function(H)
     )
     eq(scratch.active_count(), 1, "create() tracks the buffer it made")
 
+    -- The name is kept as given (behind the diff:// scheme): no cwd in front, and
+    -- the "/" of a label stay "/", also on Windows.
+    local named = scratch.create({ "x" }, "[Diff:target] gitsuite://abc1234/lua/x.lua")
+    eq(
+      vim.api.nvim_buf_get_name(named),
+      "diff://[Diff:target] gitsuite://abc1234/lua/x.lua",
+      "a scratch buffer is named exactly diff://<name>"
+    )
+
     local typed = scratch.create({ "@@" }, "[Diff] create-probe-ft", "diff")
     eq(vim.bo[typed].filetype, "diff", "an explicit filetype is applied")
 

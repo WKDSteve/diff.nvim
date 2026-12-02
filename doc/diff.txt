@@ -340,8 +340,9 @@ view= ~
   the diff.
 
   Side labels: the unified-diff header (`--- <source>` / `+++ <target>`) and
-  the scratch-buffer names (`[Diff:source] …`, `[Diff:target] …`,
-  `[Diff:base] …`) use the specifier as written — which reads well
+  the scratch-buffer names (`diff://[Diff:source] …`, `diff://[Diff:target] …`,
+  `diff://[Diff:base] …`; the `diff://` keeps Neovim from turning the name
+  into a path under the cwd) use the specifier as written — which reads well
   for a file path, clipboard, git:{rev} or a URL. A buffer number is the
   exception (`--- 7` says nothing), so it is labelled by that buffer's own
   name, shortened relative to the cwd/$HOME; an unnamed buffer falls back to

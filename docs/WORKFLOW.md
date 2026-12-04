@@ -2,8 +2,8 @@
 
 Every feature here is documented on its own elsewhere (`docs/commands.md`,
 `docs/three-way-diff.md`, `docs/url-sources.md`, `docs/configuration.md`).
-This is the different question: which combination of `target=`/`source=`/
-`base=`/`view=`/`output=` actually gets reached for, and when.
+This page shows which combinations of `target=`/`source=`/`base=`/`view=`/
+`output=` are used most, and when.
 
 ## The default reflex: bare `:Diff`
 

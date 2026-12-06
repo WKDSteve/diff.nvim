@@ -12,7 +12,7 @@ return function(H)
   local render = require("diff.core.render")
 
   ---Run `fn`, capturing the notifications it produced and *all* of its return
-  ---values (`M.file` answers with two, and the second one is the whole point).
+  ---values (`M.file` answers with two, and the second one is the point).
   ---@param fn fun(): any
   ---@return string[] msgs, any first, any second
   local function notices(fn)

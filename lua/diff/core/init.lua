@@ -821,7 +821,7 @@ function M.run(raw_args, range, run_opts)
   -- target=git:<rev1>..<rev2> is sugar for diffing the file directly between
   -- two revisions, bypassing the working buffer entirely: expands to
   -- source=git:<rev1> target=git:<rev2>, overriding any source= given
-  -- alongside it — the whole point is "two revisions", not "one revision
+  -- alongside it — the point is "two revisions", not "one revision
   -- against whatever source= would otherwise resolve to" (see
   -- docs/commands.md's git:<rev> section). Only target= is recognized: a
   -- range in source= wouldn't have a second thing to pair it with.

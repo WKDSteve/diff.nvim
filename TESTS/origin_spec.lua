@@ -85,7 +85,7 @@ return function(H)
     vim.cmd("silent! edit " .. vim.fn.fnameescape(path))
     local work_buf = vim.api.nvim_get_current_buf()
     local work_win = vim.api.nvim_get_current_win()
-    -- Unsaved modifications: the whole point of :DiffOrig.
+    -- Unsaved modifications: the point of :DiffOrig.
     vim.api.nvim_buf_set_lines(work_buf, 0, -1, false, { "disk one", "CHANGED", "disk three" })
 
     local wins_before = #vim.api.nvim_list_wins()

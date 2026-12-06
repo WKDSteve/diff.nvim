@@ -131,7 +131,7 @@ return function(H)
     eq(#quiet, 0, "and does so without a notification")
 
     -- a *different* window is in diffmode: exit() still offers to clear it,
-    -- which is the whole point of the global-scope exit key.
+    -- which is the point of the global-scope exit key.
     reset()
     local first = vim.api.nvim_get_current_win()
     vim.cmd("silent! vsplit")

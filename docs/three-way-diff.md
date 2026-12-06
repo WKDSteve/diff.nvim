@@ -12,8 +12,8 @@ diffed against each other simultaneously.
 ## How it works
 
 - **Local** is always the current buffer, shown in the window `:Diff` was
-  invoked from — and it stays **live and editable**. That's the whole point
-  of a three-way diff for merge resolution: `:diffget`/`:diffput` write
+  invoked from — and it stays **live and editable**. That is what a
+  three-way diff for merge resolution needs: `:diffget`/`:diffput` write
   straight into the file you'll actually save, exactly like native
   `:Gdiffsplit!` or a git mergetool.
 - **Base** (the common ancestor) and **Target** (the remote/incoming version)

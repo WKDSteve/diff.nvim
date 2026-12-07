@@ -287,3 +287,39 @@ end
 
 -- Every sheet without its own wish uses the kit's dialogs, not whatever pickers.nvim a developer has beside the repo.
 _G.NO_PICKERS = { use_pickers_nvim = false }
+
+---The directory of a plugin only a `-live` sheet loads (gitsigns, pickers.nvim, images.nvim): $<NAME>_DIR, .deps/<name>,
+---a sibling checkout, or what lazy.nvim installed on this machine (stdpath() is the child's sandbox, so that folder
+---comes from the environment). Free of side effects, so a sheet's `requires` may call it after a `dofile`.
+---@param name string e.g. "gitsigns.nvim"
+---@return string|nil
+function _G.live_dir(name)
+  local env = vim.env[(name:upper():gsub("[^%w]", "_")) .. "_DIR"]
+  local data = vim.env.LOCALAPPDATA and (vim.env.LOCALAPPDATA .. "/nvim-data")
+    or "~/.local/share/nvim"
+  for _, dir in ipairs({
+    env or "",
+    ".deps/" .. name,
+    "../" .. name,
+    vim.fn.expand(data) .. "/lazy/" .. name,
+  }) do
+    if dir ~= "" and vim.fn.isdirectory(dir .. "/lua") == 1 then
+      return vim.fs.normalize(vim.fn.fnamemodify(dir, ":p"))
+    end
+  end
+  return nil
+end
+
+---Put `-live` plugins on the runtimepath; false when one is missing.
+---@param ... string
+---@return boolean
+function _G.add_live(...)
+  for _, name in ipairs({ ... }) do
+    local dir = _G.live_dir(name)
+    if not dir then
+      return false
+    end
+    vim.opt.rtp:append(dir)
+  end
+  return true
+end

@@ -26,7 +26,7 @@ return {
     { expect = [[not _G.noted("images.nvim")]] },
     { lua = [[_G.only(); _G.open("start.txt"); _G.set_diff({ image_compare = true })]] },
 
-    -- A gallery that only records: whether a real one reads well is the person's check, see `manual`.
+    -- A gallery that only records: the real one is diff-image-live's.
     {
       lua = [[_G.shown = {}
       package.loaded["images"] = { gallery = function(paths) _G.shown[#_G.shown + 1] = paths end }]],
@@ -41,7 +41,5 @@ return {
     { expect = [[#_G.shown[1] == 2 and _G.has(_G.shown[1][2], "b.png")]] },
     { expect = [[#_G.wins() == 1 and not _G.noted("hunk")]], note = "view= and output= ignored" },
   },
-  manual = {
-    "With the real images.nvim: :Diff target=<some>.png source=<other>.png shows the side-by-side gallery",
-  },
+  -- The real images.nvim, and the person's look at its gallery: diff-image-live.
 }

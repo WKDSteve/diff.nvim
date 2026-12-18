@@ -396,7 +396,7 @@ end
 ---and `target_buf` (right), or stacked/tabbed per `view`. Neovim's diffmode
 ---automatically diffs 3+ windows against each other; no extra logic is
 ---needed beyond opening the windows and setting 'diff' on each.
----@see docs/three-way-diff.md
+---The user-facing behaviour is described in docs/three-way-diff.md.
 ---@param origin_win integer
 ---@param base_buf integer
 ---@param target_buf integer

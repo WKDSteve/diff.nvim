@@ -230,7 +230,7 @@ end
 ---own window, a three-way diff has no window to put one in — `M.run` rejects
 ---an explicit `source=` alongside `base=` up front rather than accepting one
 ---and quietly ignoring it.
----@see docs/three-way-diff.md
+---The user-facing behaviour is described in docs/three-way-diff.md.
 ---@internal
 ---@param opts DiffNvim.ResolvedOpts
 ---@param ctx DiffNvim.Context

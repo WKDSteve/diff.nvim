@@ -45,6 +45,19 @@ return function(H)
     return lines, err, done
   end
 
+  ---A curl `-i` answer: status line, blank line, body (what lib.nvim.net.curl.fetch_raw parses).
+  ---@param status integer
+  ---@param body string
+  ---@param reason? string
+  ---@return string
+  local function http(status, body, reason)
+    return ("HTTP/1.1 %d %s\r\ncontent-type: text/plain\r\n\r\n%s"):format(
+      status,
+      reason or "OK",
+      body
+    )
+  end
+
   ---Install a `vim.system` double replying with `res`; returns an argv getter.
   ---@param res table
   ---@return fun(): string[]|nil
@@ -66,7 +79,7 @@ return function(H)
 
   -- argv shape ---------------------------------------------------------------
   do
-    local get = stub_system({ code = 0, stdout = "alpha\nbeta\n", stderr = "" })
+    local get = stub_system({ code = 0, stdout = http(200, "alpha\nbeta\n"), stderr = "" })
     local url = fresh_url()
     local lines, err = await("https://example.invalid/a.txt", { max_bytes = 4321 }, url)
 
@@ -79,10 +92,9 @@ return function(H)
     for _, a in ipairs(argv) do
       flags[a] = true
     end
-    ok(flags["--silent"], "--silent: curl's progress meter would corrupt stdout")
-    ok(flags["--show-error"], "--show-error: keeps the reason when --silent is on")
-    ok(flags["--fail"], "--fail: an HTTP error must be a non-zero exit, not a body")
-    ok(flags["--location"], "--location: redirects are followed")
+    ok(flags["-sS"], "-sS: curl's progress meter would corrupt stdout, errors stay")
+    ok(flags["-i"], "-i: the status line comes from the response, not from curl's exit code")
+    ok(flags["-L"], "-L: redirects are followed")
 
     -- The byte cap has to arrive as the *configured* value, not curl's own
     -- default -- an unbounded response is read entirely into memory.
@@ -101,7 +113,7 @@ return function(H)
 
   -- Defaults when opts is absent or of the wrong shape ------------------------
   do
-    local get = stub_system({ code = 0, stdout = "x\n", stderr = "" })
+    local get = stub_system({ code = 0, stdout = http(200, "x\n"), stderr = "" })
     local url = fresh_url()
     ---@diagnostic disable-next-line: param-type-mismatch
     await("https://example.invalid/b", "not a table", url)
@@ -119,7 +131,7 @@ return function(H)
   -- A CRLF-served document left alone makes two identical sides differ in
   -- every single line, which renders as a plausible diff rather than a bug.
   do
-    stub_system({ code = 0, stdout = "one\r\ntwo\r\n", stderr = "" })
+    stub_system({ code = 0, stdout = http(200, "one\r\ntwo\r\n"), stderr = "" })
     local url = fresh_url()
     local lines = await("https://example.invalid/crlf", {}, url)
     eq(table.concat(lines or {}, "|"), "one|two", "a CRLF response yields buffer-shaped lines")
@@ -136,80 +148,94 @@ return function(H)
     local _, e63 = await("https://example.invalid/big", { max_bytes = 99 }, url)
     eq(e63, "target: response exceeds max_bytes limit (99 bytes)", "code 63 names the byte limit")
 
-    -- Anything else with stderr surfaces curl's own words, trimmed.
-    stub_system({ code = 22, stdout = "", stderr = "curl: (22) The requested URL returned 404\n" })
+    -- An HTTP error is a status of the answer (curl itself exits 0), named with its reason and the URL.
+    stub_system({ code = 0, stdout = http(404, "<html>nope</html>", "Not Found"), stderr = "" })
     url = fresh_url()
-    local _, e22 = await("https://example.invalid/missing", {}, url)
+    local l404, e404 = await("https://example.invalid/missing", {}, url)
+    eq(l404, nil, "a 404 yields no lines, not the error page")
     eq(
-      e22,
-      "target: curl: (22) The requested URL returned 404",
-      "an HTTP failure surfaces curl's message, trimmed"
+      e404,
+      "target: HTTP 404 Not Found fetching https://example.invalid/missing",
+      "an HTTP failure names status, reason and URL"
+    )
+
+    -- Anything else with stderr surfaces curl's own words, trimmed.
+    stub_system({ code = 6, stdout = "", stderr = "curl: (6) Could not resolve host\n" })
+    url = fresh_url()
+    local _, e6 = await("https://example.invalid/nohost", {}, url)
+    eq(
+      e6,
+      "target: curl: (6) Could not resolve host",
+      "a transport failure surfaces curl's message, trimmed"
     )
 
     -- Anything else without stderr still names the code.
     stub_system({ code = 7, stdout = "", stderr = "" })
     url = fresh_url()
     local _, e7 = await("https://example.invalid/down", {}, url)
-    eq(e7, "target: curl exited with code 7", "a silent failure still names the exit code")
+    eq(e7, "target: curl exited 7", "a silent failure still names the exit code")
   end
 
   -- Timeout ------------------------------------------------------------------
-  -- The timeout is enforced by a libuv timer that kills the process, not by
-  -- curl's own --max-time (which can still hang on a stalled TLS handshake),
-  -- so the double here never calls back at all: only the timer can end it.
+  -- The timeout is vim.system's own (`timeout`, which kills the process from outside), not curl's
+  -- --max-time. The double reports what vim.system reports for a killed process: code 124.
   do
-    local killed = false
+    local seen_opts
     -- Test double over a typed surface; restored at the end of the spec.
     ---@diagnostic disable-next-line: duplicate-set-field
-    vim.system = function()
-      return {
-        kill = function()
-          killed = true
-        end,
-      }
+    vim.system = function(_cmd, o, cb)
+      seen_opts = o
+      vim.schedule(function()
+        cb({ code = 124, signal = 15, stdout = "", stderr = "" })
+      end)
+      return { kill = function() end }
     end
     local url = fresh_url()
     local lines, err, done = await("https://example.invalid/slow", { timeout_ms = 80 }, url)
-    ok(done, "a process that never replies still ends, via the timer")
+    ok(done, "a killed process still ends the fetch")
     eq(lines, nil, "a timed-out fetch produces no lines")
+    eq(seen_opts and seen_opts.timeout, 80, "the budget is handed to vim.system as its timeout")
     ok(err and err:find("timed out after 80ms", 1, true) ~= nil, "the timeout names its own budget")
     ok(
       err and err:find("https://example.invalid/slow", 1, true) ~= nil,
       "and the URL it gave up on"
     )
-    ok(killed, "the timer kills the process rather than leaving it running")
   end
 
-  -- A late reply after a timeout must not call back twice --------------------
-  -- Both the timer and curl's own callback route through `finish`; only the
-  -- first may reach the caller, or a diff gets rendered from a response that
-  -- was already reported as failed.
+  -- A real process that never answers (a stalled handshake) is ended by the timeout ----
+  -- The listener accepts and then says nothing, which is what a stalled TLS handshake looks like to curl.
   do
-    local late_cb
-    -- Test double over a typed surface; restored at the end of the spec.
-    ---@diagnostic disable-next-line: duplicate-set-field
-    vim.system = function(_cmd, _opts, cb)
-      late_cb = cb
-      return { kill = function() end }
+    vim.system = saved_system
+    if saved_executable("curl") ~= 1 then
+      print("n/a  no real curl on this machine")
+    else
+      local uv = vim.uv or vim.loop
+      local server = assert(uv.new_tcp())
+      assert(server:bind("127.0.0.1", 0))
+      local clients = {}
+      server:listen(8, function()
+        local c = uv.new_tcp()
+        server:accept(c)
+        clients[#clients + 1] = c
+      end)
+      local port = server:getsockname().port
+      local url = fresh_url()
+      local started = uv.hrtime()
+      local lines, err, done =
+        await("https://127.0.0.1:" .. port .. "/hang", { timeout_ms = 400 }, url)
+      local elapsed_ms = (uv.hrtime() - started) / 1e6
+      for _, c in ipairs(clients) do
+        c:close()
+      end
+      server:close()
+      ok(done, "a hung handshake ends the fetch")
+      eq(lines, nil, "with no lines")
+      ok(
+        err and err:find("timed out after 400ms", 1, true) ~= nil,
+        "reported as the timeout: " .. tostring(err)
+      )
+      ok(elapsed_ms < 4000, "and promptly (" .. math.floor(elapsed_ms) .. " ms)")
     end
-    local url = fresh_url()
-    local calls, last_err = 0, nil
-    url.fetch("https://example.invalid/late", "target", { timeout_ms = 60 }, function(_, e)
-      calls = calls + 1
-      last_err = e
-    end)
-    vim.wait(2000, function()
-      return calls > 0
-    end, 5)
-    eq(calls, 1, "the timeout reported exactly once")
-    ok(last_err and last_err:find("timed out", 1, true) ~= nil, "and it reported the timeout")
-
-    -- Now let the killed process report its failure, as it really would.
-    late_cb({ code = 2, stdout = "", stderr = "curl: (2) killed" })
-    vim.wait(200, function()
-      return calls > 1
-    end, 5)
-    eq(calls, 1, "curl's own late callback is swallowed, not delivered as a second result")
   end
 
   -- The spawn itself throwing is reported, never propagated -------------------

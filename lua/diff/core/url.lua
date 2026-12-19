@@ -1,10 +1,12 @@
 ---@module 'diff.core.url'
 --- Resolve a `http(s)://…` specifier to fetched content lines, async.
 ---
---- Fetches a URL via `curl` (a direct argv exec through `vim.system`, never a
---- shell string) without blocking the editor, and enforces the timeout with a
---- libuv timer that kills the process — not curl's own `--max-time`, which can
---- still hang under some network conditions (e.g. a stalled TLS handshake).
+--- Fetches a URL through `lib.nvim.net.curl.fetch_raw` (a direct argv exec via
+--- `vim.system`, never a shell string) without blocking the editor. The
+--- timeout is `vim.system`'s own: it kills the process from the outside — not
+--- curl's `--max-time`, which can still hang under some network conditions
+--- (e.g. a stalled TLS handshake). The HTTP status comes from the response's
+--- status line, not from curl's exit code.
 --- Never notifies — callers get `(lines, err)` through a callback, the same
 --- shape `core/git.lua` uses and `core/resolve.lua` returns synchronously.
 ---
@@ -60,73 +62,46 @@ function M.fetch(url, label, opts, callback)
     return
   end
 
-  local done = false
-  local timer = vim.uv.new_timer()
-  local proc ---@type vim.SystemObj|nil
-
   ---@param lines string[]|nil
   ---@param err string|nil
   local function finish(lines, err)
-    if done then
-      return
-    end
-    done = true
-    if timer then
-      pcall(function()
-        timer:stop()
-      end)
-      pcall(function()
-        timer:close()
-      end)
-      timer = nil
-    end
-    vim.schedule(function()
-      callback(lines, err)
-    end)
+    callback(lines, err)
   end
 
-  local ok, result_or_err = pcall(vim.system, {
-    "curl",
-    "--silent",
-    "--show-error",
-    "--fail",
-    "--location",
-    "--max-filesize",
-    tostring(max_bytes),
-    url,
-  }, { text = true }, function(res)
-    if res.code ~= 0 then
+  -- `-L`: redirects are followed (raw.githubusercontent.com, gists). fetch_raw hands back the final
+  -- response, so an HTTP error is a status here and no longer curl's `--fail` exit code 22.
+  local ok, err_start = pcall(require("lib.nvim.net.curl").fetch_raw, url, {
+    raw_args = { "-L" },
+    timeout_ms = timeout_ms,
+    max_bytes = max_bytes,
+  }, function(ok_req, resp, raw)
+    if not ok_req then
+      local code = type(raw) == "table" and raw.code or nil
       local msg
-      if res.code == 63 then
+      if code == 124 then
+        msg = string.format("timed out after %dms fetching %s", timeout_ms, url)
+      elseif code == 63 then
         msg = string.format("response exceeds max_bytes limit (%d bytes)", max_bytes)
-      elseif type(res.stderr) == "string" and res.stderr ~= "" then
-        msg = vim.trim(res.stderr)
+      elseif type(resp) == "string" and vim.trim(resp) ~= "" then
+        msg = vim.trim(resp)
       else
-        msg = "curl exited with code " .. tostring(res.code)
+        msg = "curl exited with code " .. tostring(code)
       end
       finish(nil, label .. ": " .. msg)
+      return
+    end
+    if resp.status < 200 or resp.status >= 300 then
+      local text = resp.status_text ~= "" and (" " .. resp.status_text) or ""
+      finish(nil, ("%s: HTTP %d%s fetching %s"):format(label, resp.status, text, url))
       return
     end
     -- split_lines drops curl's trailing newline and any CR a CRLF-served
     -- document carries, so line counts and contents match readfile()/buffer
     -- content -- see resolve.split_lines.
-    finish(require("diff.core.resolve").split_lines(res.stdout or ""), nil)
+    finish(require("diff.core.resolve").split_lines(resp.body or ""), nil)
   end)
   if not ok then
-    finish(nil, label .. ": failed to start curl: " .. tostring(result_or_err))
-    return
-  end
-  proc = result_or_err
-
-  if timer then
-    timer:start(timeout_ms, 0, function()
-      if proc then
-        pcall(function()
-          proc:kill("sigkill")
-        end)
-      end
-      finish(nil, string.format("%s: timed out after %dms fetching %s", label, timeout_ms, url))
-    end)
+    finish(nil, label .. ": failed to start curl: " .. tostring(err_start))
   end
 end
 

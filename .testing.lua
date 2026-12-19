@@ -43,6 +43,8 @@ return {
     spawn = {
       -- git_spec runs the real git against this repository (git show <rev>:<path>).
       "git",
+      -- url_stub_spec.lua: the real curl against a local listener that never answers (the timeout case).
+      "curl",
       -- sheets_spec.lua: every test sheet (TESTS/sheets/) runs in a child editor.
       "nvim",
     },

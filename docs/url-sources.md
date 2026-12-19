@@ -10,20 +10,21 @@ one specifier type that talks to the network, hence its own page.
 
 ## How it works
 
-- Fetched via `curl` through `vim.system` — a direct argv exec (`{"curl", ...}`),
-  never a shell string, so URLs are never subject to shell quoting/injection.
+- Fetched via `curl` through `lib.nvim.net.curl` (`vim.system`) — a direct argv exec
+  (`{"curl", ...}`), never a shell string, so URLs are never subject to shell quoting/injection.
 - **Asynchronous**: the fetch runs in the background: the editor stays
   responsive while it's in flight, and the diff renders once it completes.
   `git:<rev>` sources are async in the same way (a three-way diff resolves
   two sides, and `git show` is still a subprocess).
 - **Timeout-bounded**: `diff.url_timeout_ms` (default `10000`) enforces an
-  upper bound via a libuv timer, independent of `curl`'s own timeout — a
-  stalled TLS handshake or hung connection is killed rather than left
-  hanging indefinitely.
+  upper bound through `vim.system`'s `timeout`, which kills the process from the
+  outside (independent of `curl`'s own `--max-time`) — a stalled TLS handshake
+  or hung connection is killed rather than left hanging indefinitely.
 - **Size-bounded**: `diff.url_max_bytes` (default 10 MiB) is passed straight
   to `curl --max-filesize`, so a response far larger than any real source
   file/schema is aborted instead of being read entirely into memory.
-- Non-2xx HTTP responses are treated as failures (`curl --fail`) and reported
+- Redirects are followed. Non-2xx HTTP responses (read from the response's status
+  line, e.g. `target: HTTP 404 Not Found fetching <url>`) are treated as failures and reported
   as errors, not silently diffed as empty/error-page content.
 
 ## Requirements

@@ -69,6 +69,33 @@ return function(H)
     "three_way() reports an error for an invalid origin window"
   )
 
+  -- render.three_way(): the layout library refuses (wiped buffer) -----------
+  vim.cmd("silent! tabonly | silent! only")
+  H.scratch()
+  local origin_win4 = vim.api.nvim_get_current_win()
+  local b_buf4 = scratch.create({ "base" }, "[Diff:base] test4")
+  local t_buf4 = scratch.create({ "target" }, "[Diff:target] test4")
+  vim.api.nvim_buf_delete(b_buf4, { force = true })
+  local msgs4 = {}
+  local sn4 = vim.notify
+  -- Test double over a typed surface; restored right after the case.
+  ---@diagnostic disable-next-line: duplicate-set-field
+  vim.notify = function(m)
+    msgs4[#msgs4 + 1] = m
+  end
+  local res4 = render.three_way(origin_win4, b_buf4, t_buf4, "vsplit")
+  vim.notify = sn4
+  eq(res4, nil, "three_way() answers nil when the layout cannot be opened")
+  eq(#vim.api.nvim_list_wins(), 1, "failed three_way() leaves no extra window behind")
+  ok(
+    vim.wo[origin_win4].diff == false,
+    "failed three_way() leaves the origin window out of diffmode"
+  )
+  ok(
+    #msgs4 > 0 and msgs4[#msgs4]:find("not valid", 1, true) ~= nil,
+    "failed three_way() reports why"
+  )
+
   -- core.run(): base= validation -------------------------------------------
   vim.cmd("silent! tabonly | silent! only")
   local core = require("diff.core")

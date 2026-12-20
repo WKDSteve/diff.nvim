@@ -16,7 +16,7 @@ lua/diff/
     resolve.lua               Specifier → lines, argument parsing
     git.lua                    git:<rev> resolution via vim.system git-show
     url.lua                    http(s):// async fetch via curl + timeout timer
-    pickers_bridge.lua         Optional select_fn adapter for pickers.nvim
+    pickers_bridge.lua         Optional select_fn adapter over lib.nvim.pick
     scratch.lua                Scratch-buffer lifecycle + cleanup_all() + active_count()
     render.lua                 Output renderers (buffer/prompt/file/clipboard/stat) + tab/float/three-way layouts + stat_list (qf/loc)
     directory.lua              Directory/recursive diff: source=/target= both real dirs -> per-file summary

@@ -181,9 +181,10 @@ The target/source picker (shown when `target=`/`source=` is omitted or set to
 
 Detection is soft: if pickers.nvim isn't installed, or has no picker engine
 available, diff.nvim silently falls back to the kit chooser — nothing errors.
-Note that pickers.nvim's engines have no reliable cross-engine cancel signal,
-so cancelling that picker (e.g. `<Esc>`) does not show the usual
-"Diff cancelled" message the way cancelling the kit / `vim.ui.select` picker does.
+Step 2 goes through `lib.nvim.pick`, which reports a cancel (e.g. `<Esc>`) like
+`vim.ui.select`, so the usual "Diff cancelled" message shows. Until pickers.nvim
+registers itself there, it is reached directly and that route stays silent on
+cancel.
 
 ## Exit scope
 

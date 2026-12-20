@@ -139,12 +139,11 @@ all:
 :Diff target=https://example.com/install.sh source=/tmp/install.sh output=stat
 ```
 
-## Picker cancellation looks different depending on the engine
+## Picker cancellation
 
-Cancelling the default picker (`ui.kit`'s chooser, or a real
-`vim.ui.select` override) with `<Esc>` shows a "Diff cancelled"
-notification. Cancelling a pickers.nvim-backed picker (when
-`use_pickers_nvim` is on and pickers.nvim is installed) may not — its
-underlying engines (telescope.nvim/fzf-lua/snacks.nvim) have no reliable
-cross-engine cancel signal diff.nvim can hook into. Silence after `<Esc>`
-in the picker is expected in that setup, not evidence the command hung.
+Cancelling the picker with `<Esc>` shows a "Diff cancelled" notification, on
+the `ui.kit` chooser, a real `vim.ui.select` override and any engine behind
+`lib.nvim.pick`. The one exception: while pickers.nvim is not yet registered
+as a `lib.nvim.pick` provider it is reached directly (when `use_pickers_nvim`
+is on and it is installed), and that route has no cancel signal. Silence after
+`<Esc>` in that setup is expected, not evidence the command hung.

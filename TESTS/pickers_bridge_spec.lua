@@ -10,6 +10,38 @@ return function(H)
   local without = bridge.resolve()
   eq(without, nil, "resolve() is nil when pickers.nvim is not installed")
 
+  -- Through a lib.nvim.pick provider: the select goes to the provider, the chosen item comes back with its
+  -- index, and a dismissal is reported (the old direct adapter had no cancel signal).
+  local pick = require("lib.nvim.pick")
+  local fake = pick.testing.fake()
+  local via = bridge.resolve()
+  ok(
+    type(via) == "function",
+    "resolve() is a function while a lib.nvim.pick provider is registered"
+  )
+
+  local got
+  via({ "alpha", "beta", "beta" }, { prompt = "Pick:" }, function(item, idx)
+    got = { item = item, idx = idx }
+  end)
+  eq(fake.calls[#fake.calls].op, "select", "the call reaches the provider as a select")
+  eq(fake.calls[#fake.calls].opts.prompt, "Pick:", "the caller's prompt is forwarded")
+  fake:choose(3)
+  eq(got.item, "beta", "the chosen item comes back")
+  eq(got.idx, 3, "with its index, equal texts staying apart")
+
+  got = nil
+  via({ "a" }, nil, function(item, idx)
+    got = { item = item, idx = idx, called = true }
+  end)
+  eq(fake.calls[#fake.calls].opts.prompt, "Select:", "a missing prompt falls back to a default")
+  fake:cancel()
+  ok(got and got.called, "a dismissal calls back")
+  eq(got.item, nil, "with no item")
+  eq(got.idx, nil, "and no index")
+  fake:restore()
+  eq(bridge.resolve(), nil, "resolve() is nil again once the provider is gone")
+
   -- Best-effort: add a sibling pickers.nvim checkout to rtp. If it's not
   -- present, the nil-fallback check above already covers the module's core
   -- contract, and the adapter half is reported as n/a.

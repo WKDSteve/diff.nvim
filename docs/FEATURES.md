@@ -343,11 +343,13 @@ and `use_pickers_nvim` isn't `false` (its fuzzy engine — telescope.nvim,
 fzf-lua, or snacks.nvim, whichever pickers.nvim resolved — used
 automatically, no config needed), then `ui.kit`'s own chooser as
 the always-available fallback (it still defers to a real `vim.ui.select`
-override if one is installed). Detection is soft: nothing errors if
-pickers.nvim isn't installed or has no engine available. pickers.nvim's
-engines have no reliable cross-engine cancel signal, so cancelling that
-picker doesn't show the usual "Diff cancelled" message the way cancelling
-the kit / `vim.ui.select` picker does.
+override if one is installed). The pickers.nvim step goes through
+`lib.nvim.pick`: whichever provider is registered there answers, and a
+cancel is reported like `vim.ui.select` does, so "Diff cancelled" shows on
+every engine. Detection is soft: nothing errors if pickers.nvim isn't
+installed or has no engine available. (Until pickers.nvim registers itself
+with `lib.nvim.pick`, it is still reached directly and that route has no
+cancel signal.)
 
 - **Module:** `lua/diff/core/pickers_bridge.lua`
 - **Config:** `opts.select_fn` (default `nil`), `opts.use_pickers_nvim`

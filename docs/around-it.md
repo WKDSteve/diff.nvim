@@ -4,7 +4,7 @@ diff.nvim detects a couple of sibling plugins at runtime and uses them when
 present. All of them are soft: without them, everything else works unchanged.
 
 [**pickers.nvim**](https://github.com/WKDSteve/pickers.nvim) — when it is
-installed, diff.nvim detects it and uses its fuzzy picker
+set up, it answers `lib.nvim.pick`, and diff.nvim uses its fuzzy picker
 (telescope.nvim/fzf-lua/snacks.nvim, whichever pickers.nvim resolved) for the
 target and source pickers instead of the flat `vim.ui.select`. No
 configuration needed; set `select_fn` for a different picker, or

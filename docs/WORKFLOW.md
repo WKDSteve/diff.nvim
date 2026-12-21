@@ -143,7 +143,4 @@ all:
 
 Cancelling the picker with `<Esc>` shows a "Diff cancelled" notification, on
 the `ui.kit` chooser, a real `vim.ui.select` override and any engine behind
-`lib.nvim.pick`. The one exception: while pickers.nvim is not yet registered
-as a `lib.nvim.pick` provider it is reached directly (when `use_pickers_nvim`
-is on and it is installed), and that route has no cancel signal. Silence after
-`<Esc>` in that setup is expected, not evidence the command hung.
+`lib.nvim.pick`.

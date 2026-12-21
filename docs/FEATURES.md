@@ -338,7 +338,7 @@ native `:diffthis` buffers.
 
 The target/source/base picker (shown when a specifier is omitted or set to
 `ask`) resolves in order: an explicit `select_fn` override, then
-[pickers.nvim](https://github.com/WKDSteve/pickers.nvim) if installed
+[pickers.nvim](https://github.com/WKDSteve/pickers.nvim) if set up
 and `use_pickers_nvim` isn't `false` (its fuzzy engine — telescope.nvim,
 fzf-lua, or snacks.nvim, whichever pickers.nvim resolved — used
 automatically, no config needed), then `ui.kit`'s own chooser as
@@ -347,9 +347,7 @@ override if one is installed). The pickers.nvim step goes through
 `lib.nvim.pick`: whichever provider is registered there answers, and a
 cancel is reported like `vim.ui.select` does, so "Diff cancelled" shows on
 every engine. Detection is soft: nothing errors if pickers.nvim isn't
-installed or has no engine available. (Until pickers.nvim registers itself
-with `lib.nvim.pick`, it is still reached directly and that route has no
-cancel signal.)
+installed or has no engine available.
 
 - **Module:** `lua/diff/core/pickers_bridge.lua`
 - **Config:** `opts.select_fn` (default `nil`), `opts.use_pickers_nvim`

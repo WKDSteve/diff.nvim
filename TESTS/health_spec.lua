@@ -193,37 +193,22 @@ return function(H)
     )
   end
 
-  -- pickers.nvim present ------------------------------------------------------
+  -- a picker provider at lib.nvim.pick ----------------------------------------
   do
-    local saved_engines = package.loaded["pickers.engines"]
-    package.loaded["pickers.engines"] = {
-      load = function()
-        return {
-          pick_item = function() end,
-        }
-      end,
-    }
+    local fake = require("lib.nvim.pick").testing.fake()
     local r = record()
-    package.loaded["pickers.engines"] = saved_engines
+    fake:restore()
     ok(
-      r.text:find("pickers.nvim detected", 1, true) ~= nil,
-      "an installed pickers.nvim is reported as the picker backend"
+      r.text:find("lib.nvim.pick provider found", 1, true) ~= nil,
+      "a registered provider is reported as the picker backend"
     )
   end
 
   do
-    local saved_engines = package.loaded["pickers.engines"]
-    package.loaded["pickers.engines"] = nil
-    local saved_preload = package.preload["pickers.engines"]
-    package.preload["pickers.engines"] = function()
-      error("pickers.nvim is not installed")
-    end
     local r = record()
-    package.preload["pickers.engines"] = saved_preload
-    package.loaded["pickers.engines"] = saved_engines
     ok(
-      r.text:find("pickers.nvim not detected", 1, true) ~= nil,
-      "an absent pickers.nvim falls back to ui.kit, reported as an ok not a warning"
+      r.text:find("no lib.nvim.pick provider", 1, true) ~= nil,
+      "without a provider the fallback to ui.kit is reported as an ok, not a warning"
     )
   end
 

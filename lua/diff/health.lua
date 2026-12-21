@@ -80,10 +80,12 @@ function M.check()
   end
 
   if type(require("diff.core.pickers_bridge").resolve()) == "function" then
-    vim.health.ok("pickers.nvim detected — used for the target/source picker")
+    vim.health.ok(
+      "lib.nvim.pick provider found (e.g. pickers.nvim) — used for the target/source picker"
+    )
   else
     vim.health.ok(
-      "pickers.nvim not detected — using ui.kit for the target/source picker"
+      "no lib.nvim.pick provider (pickers.nvim registers one) — using ui.kit for the target/source picker"
         .. " (a vim.ui.select override is still honored)"
     )
   end

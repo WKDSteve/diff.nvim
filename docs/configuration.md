@@ -171,7 +171,8 @@ The target/source picker (shown when `target=`/`source=` is omitted or set to
 `ask`) resolves in this order:
 
 1. `select_fn`, if set — an explicit override always wins.
-2. [pickers.nvim](https://github.com/WKDSteve/pickers.nvim), if installed
+2. [pickers.nvim](https://github.com/WKDSteve/pickers.nvim), if set up
+   (it registers itself with `lib.nvim.pick`)
    and `use_pickers_nvim` isn't `false` — its fuzzy engine (telescope.nvim,
    fzf-lua, or snacks.nvim, whichever pickers.nvim already resolved) is used
    automatically. No configuration needed on diff.nvim's side.
@@ -182,9 +183,7 @@ The target/source picker (shown when `target=`/`source=` is omitted or set to
 Detection is soft: if pickers.nvim isn't installed, or has no picker engine
 available, diff.nvim silently falls back to the kit chooser — nothing errors.
 Step 2 goes through `lib.nvim.pick`, which reports a cancel (e.g. `<Esc>`) like
-`vim.ui.select`, so the usual "Diff cancelled" message shows. Until pickers.nvim
-registers itself there, it is reached directly and that route stays silent on
-cancel.
+`vim.ui.select`, so the usual "Diff cancelled" message shows.
 
 ## Exit scope
 

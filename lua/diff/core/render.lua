@@ -470,6 +470,15 @@ local function utf8_positions(s)
 end
 
 ---@internal
+---The parts as lines, the last one with its line end, too: without it, it differs from the
+---same character in the middle of the other side ("world" against "world!" marked the "d").
+---@param parts string[]
+---@return string
+local function end_lines(parts)
+  return #parts == 0 and "" or table.concat(parts, "\n") .. "\n"
+end
+
+---@internal
 ---Explode `s` into one `vim.diff` "line" per UTF-8 codepoint (using `pos`
 ---from `utf8_positions`), so a multi-byte codepoint moves as one unit
 ---instead of straddling a highlight boundary the way one-line-per-byte does.
@@ -484,7 +493,7 @@ local function explode_codepoints(s, pos)
     local to = (i < n) and (pos[i + 1] - 1) or #s
     chars[i] = s:sub(from, to)
   end
-  return table.concat(chars, "\n")
+  return end_lines(chars)
 end
 
 ---@internal
@@ -500,7 +509,7 @@ local function word_diff_ranges_bytes(a, b, algorithm)
     for i = 1, #s do
       bytes[i] = s:sub(i, i)
     end
-    return table.concat(bytes, "\n")
+    return end_lines(bytes)
   end
 
   local ok, hunks = pcall(diff_fn, explode(a), explode(b), {

@@ -52,7 +52,11 @@ return {
     },
     { keys = ":DiffProfile strict<CR>" },
     {
-      wait = [[vim.api.nvim_win_call(vim.fn.bufwinid("a.txt"), function() return vim.fn.diff_hlID(2, 1) end) ~= 0]],
+      -- Line 1 is asked first: Neovim 0.11 answers a repeated question about the same line from memory, also after
+      -- 'diffopt' has changed.
+      wait = [[vim.api.nvim_win_call(vim.fn.bufwinid("a.txt"), function()
+        return vim.fn.diff_hlID(1, 1) == 0 and vim.fn.diff_hlID(2, 1) ~= 0
+      end)]],
       note = "strict: the line is a change now",
     },
     { lua = [[_G.only(); _G.open("a.txt"); _G.was = vim.o.diffopt]] },

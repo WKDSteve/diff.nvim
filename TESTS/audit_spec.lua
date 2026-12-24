@@ -199,6 +199,18 @@ return function(H)
     end
   end)
 
+  case("a directory diff lists a file whose name has a line break", function()
+    if vim.fn.has("win32") == 1 then
+      return
+    end
+    write("f/1/x", "1\n")
+    write("f/2/x\ny", "1\n")
+    local result, err = run({ source = base .. "/f/1", target = base .. "/f/2" })
+    eq(err, nil)
+    local text = table.concat(api.nvim_buf_get_lines(result.buffers[1], 0, -1, false), "\n")
+    eq(text:find("A  +1     -0      x y", 1, true) ~= nil, true, text)
+  end)
+
   if #failed > 0 then
     error(table.concat(failed, "\n"), 0)
   end

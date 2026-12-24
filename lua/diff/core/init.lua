@@ -220,6 +220,23 @@ local function reporters(on_done)
   end
 end
 
+---The buffer of the "current" side when its window does not show it any more: a
+---`git:<rev>`, a URL or a picker takes its time, and in the meantime the window can
+---move on to another file. nil while the window still shows it.
+---@internal
+---@param ctx DiffNvim.Context
+---@return integer|nil bufnr
+local function displaced_source(ctx)
+  if
+    validate.win_valid(ctx.origin_win)
+    and validate.buf_valid(ctx.source_bufnr)
+    and api.nvim_win_get_buf(ctx.origin_win) ~= ctx.source_bufnr
+  then
+    return ctx.source_bufnr
+  end
+  return nil
+end
+
 ---Run a three-way diff: the origin window keeps its live buffer (left/local
 ---— still editable, which is the point of the layout), `base`
 ---(middle/ancestor) and `target` (right/remote) each get a read-only scratch
@@ -264,7 +281,8 @@ local function execute_three_way(opts, ctx, on_done)
         ctx.origin_win,
         base_buf,
         tgt_buf,
-        opts.view --[[@as "vsplit"|"split"|"tab"]]
+        opts.view --[[@as "vsplit"|"split"|"tab"]],
+        displaced_source(ctx)
       )
       if not windows then
         -- Never displayed, so nothing will ever wipe these two.
@@ -547,7 +565,8 @@ function M.execute(opts, ctx, on_done)
 
       local buf = scratch.create(tgt_lines, string.format("[Diff:target] %s", tgt_label))
 
-      local windows = render.side_by_side(ctx.origin_win, buf, opts.view, src_buf)
+      local windows =
+        render.side_by_side(ctx.origin_win, buf, opts.view, src_buf or displaced_source(ctx))
       if not windows then
         -- Nothing was displayed, so nothing will ever wipe these two.
         if src_buf then

@@ -259,7 +259,8 @@ end
 ---user will save, the same convention `M.three_way` follows. `source_buf`
 ---overrides it for the cases where the origin window is *not* showing the
 ---source: an explicit `source=` specifier, or a range that covers only part
----of the buffer (see `core.execute`). That buffer then gets a window of its
+---of the buffer, or a window that has moved on to another buffer in the
+---meantime (see `core.execute`). That buffer then gets a window of its
 ---own instead of taking over the origin window -- the buffer the user was
 ---editing is not part of this diff, and evicting it (only for `:DiffClear` to
 ---wipe our scratch out from under that window again) would cost them their
@@ -401,8 +402,9 @@ end
 ---@param base_buf integer
 ---@param target_buf integer
 ---@param view "vsplit"|"split"|"tab"
+---@param local_buf? integer  The left side when the origin window does not show it any more; it gets a window of its own
 ---@return integer[]|nil windows  Windows opened here; nil when nothing rendered
-function M.three_way(origin_win, base_buf, target_buf, view)
+function M.three_way(origin_win, base_buf, target_buf, view, local_buf)
   if not validate.win_valid(origin_win) then
     notify.error("origin window is no longer valid")
     return nil
@@ -410,11 +412,14 @@ function M.three_way(origin_win, base_buf, target_buf, view)
 
   -- The layout itself is `lib.nvim.diffmode` (generalized from this function): the origin window keeps its live
   -- buffer on the left and stays out of the result; in a tab all three windows are ours.
-  local origin_buf = api.nvim_win_get_buf(origin_win)
+  local origin_buf = local_buf or api.nvim_win_get_buf(origin_win)
+  if local_buf and view ~= "tab" then
+    api.nvim_set_current_win(origin_win) -- the one to split
+  end
   local res, err = require("lib.nvim.diffmode").open_n_way(
     { origin_buf, base_buf, target_buf },
     view,
-    { origin_win = view ~= "tab" and origin_win or nil }
+    { origin_win = (view ~= "tab" and not local_buf) and origin_win or nil }
   )
   if not res then
     notify.error(err or "could not open the three-way diff")

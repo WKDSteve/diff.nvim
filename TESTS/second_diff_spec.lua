@@ -191,6 +191,26 @@ return function(H)
     eq(options(origin), before, "with all its options")
     eq(scratch.active_count(), 1, "and nothing of the second is left")
 
+    -- no room for the one window of an inline view or of the summary of two folders
+    local split = require("diff.util.split")
+    for label, args in pairs({
+      inline = "target=" .. dir .. "b.txt view=inline",
+      folders = ("source=%s target=%s"):format(dir, H.tmpdir()),
+    }) do
+      local real_open = split.open
+      ---@diagnostic disable-next-line: duplicate-set-field
+      split.open = function()
+        return nil
+      end
+      res = run(args)
+      split.open = real_open
+      eq(res, nil, label .. ": without room it is an error")
+      eq(#diffed(), 2, label .. ": the first diff is in diffmode again")
+      eq(options(origin), before, label .. ": with all its options")
+      eq(api.nvim_get_current_win(), origin, label .. ": the cursor stays in its window")
+      eq(scratch.active_count(), 1, label .. ": nothing of the second is left")
+    end
+
     run("target=" .. dir .. "same.txt view=inline")
     eq(#diffed(), 2, "two equal sides open nothing and close nothing")
     run("target=" .. dir .. "b.txt output=stat")

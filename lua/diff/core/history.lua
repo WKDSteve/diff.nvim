@@ -16,6 +16,7 @@
 local fn = vim.fn
 local api = vim.api
 
+local lib_git = require("lib.nvim.git")
 local git = require("diff.core.git")
 local notify = require("diff.util.notify")
 
@@ -140,8 +141,7 @@ function M.log(bufname, max_entries, cb)
   local rel = abspath:sub(#root + 2)
 
   local fmt = RS .. "%H" .. FS .. "%h" .. FS .. "%ad" .. FS .. "%an" .. FS .. "%s"
-  local argv = {
-    "git",
+  local args = {
     -- Without this, git quotes any path containing a non-ASCII byte as a
     -- double-quoted, backslash-octal-escaped string ("m\303\274ller.lua"
     -- for "müller.lua") in --name-status output. M.parse doesn't undo that
@@ -151,8 +151,6 @@ function M.log(bufname, max_entries, cb)
     -- resolve: "git show" wants the real path, not its quoted display form.
     "-c",
     "core.quotePath=false",
-    "-C",
-    root,
     -- `[1].txt` is a name, not a pattern that means `1.txt`
     "--literal-pathspecs",
     "log",
@@ -165,31 +163,27 @@ function M.log(bufname, max_entries, cb)
     rel,
   }
 
-  local ok = pcall(function()
-    vim.system(argv, { text = true }, function(res)
-      vim.schedule(function()
-        -- a killed git reports code 0 and a signal
-        if res.code ~= 0 or (res.signal or 0) ~= 0 then
-          local msg = (type(res.stderr) == "string" and res.stderr ~= "") and vim.trim(res.stderr)
-            or "git log failed"
-          return cb(nil, msg)
-        end
+  -- through lib.nvim.git: the repository's own configuration then starts no program (`log.showSignature`
+  -- with a `gpg.program`)
+  local ok = pcall(lib_git.run_async, args, { dir = root }, function(res)
+    if not res.ok then
+      local why = vim.trim(res.stderr or "")
+      return cb(nil, why ~= "" and why or "git log failed")
+    end
 
-        local entries = M.parse(res.stdout or "")
-        -- A merge commit's entry has no body line to parse a path from (see
-        -- M.parse) -- fall back to the pathspec that found it in the first
-        -- place, the only path guaranteed to be correct for that one entry.
-        for _, entry in ipairs(entries) do
-          entry.path = entry.path or rel
-          entry.parent_path = entry.parent_path or rel
-        end
+    local entries = M.parse(res.stdout or "")
+    -- A merge commit's entry has no body line to parse a path from (see
+    -- M.parse) -- fall back to the pathspec that found it in the first
+    -- place, the only path guaranteed to be correct for that one entry.
+    for _, entry in ipairs(entries) do
+      entry.path = entry.path or rel
+      entry.parent_path = entry.parent_path or rel
+    end
 
-        if #entries == 0 then
-          return cb(nil, "no history found for this file")
-        end
-        cb(entries, nil)
-      end)
-    end)
+    if #entries == 0 then
+      return cb(nil, "no history found for this file")
+    end
+    cb(entries, nil)
   end)
   if not ok then
     cb(nil, "git invocation failed")

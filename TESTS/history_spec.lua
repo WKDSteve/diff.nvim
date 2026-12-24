@@ -115,6 +115,11 @@ return function(H)
       vim.system = function(cmd, opts, cb)
         captured = { cmd = cmd, opts = opts }
         vim.schedule(function()
+          -- lib.nvim.git collects stderr through a stream callback
+          if opts and type(opts.stderr) == "function" then
+            opts.stderr(nil, res.stderr)
+            opts.stderr(nil, nil)
+          end
           cb(res)
         end)
         return { kill = function() end }

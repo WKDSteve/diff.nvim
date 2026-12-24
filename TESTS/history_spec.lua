@@ -115,6 +115,11 @@ return function(H)
       vim.system = function(cmd, opts, cb)
         captured = { cmd = cmd, opts = opts }
         vim.schedule(function()
+          -- lib.nvim.git collects stderr through a stream callback
+          if opts and type(opts.stderr) == "function" then
+            opts.stderr(nil, res.stderr)
+            opts.stderr(nil, nil)
+          end
           cb(res)
         end)
         return { kill = function() end }
@@ -151,12 +156,13 @@ return function(H)
       local h = fresh_history()
       await_log(h, file, 50)
 
-      local argv = get().cmd
+      -- without the switches lib.nvim.git puts before `-C`
+      local argv = H.git_call(get().cmd)
       eq(argv[1], "git", "argv[1] is the bare binary name")
-      eq(argv[2], "-c", "argv[2] is -c (a global option, before the subcommand)")
-      eq(argv[3], "core.quotePath=false", "core.quotePath is forced off")
-      eq(argv[4], "-C", "argv[4] is -C (no shell cd)")
-      eq(argv[5], H.canonical(root), "-C gets the normalized repo root")
+      eq(argv[2], "-C", "argv[2] is -C (no shell cd)")
+      eq(argv[3], H.canonical(root), "-C gets the normalized repo root")
+      eq(argv[4], "-c", "argv[4] is -c (a global option, before the subcommand)")
+      eq(argv[5], "core.quotePath=false", "core.quotePath is forced off")
       eq(argv[6], "--literal-pathspecs", "the file name is no pattern")
       eq(argv[7], "log", "argv[7] is the log subcommand")
       ok(vim.tbl_contains(argv, "--follow"), "--follow is passed (renames are tracked)")

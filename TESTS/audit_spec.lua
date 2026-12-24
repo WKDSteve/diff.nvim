@@ -117,6 +117,39 @@ return function(H)
     eq(diffed(), "one <> two")
   end)
 
+  case("a diff with a NUL byte can be written and copied", function()
+    local a, b = write("c/1", "a\0b\nx\n"), write("c/2", "a\0c\nx\n")
+    local result, err = run({ source = a, target = b, output = "file" })
+    eq(err, nil)
+    local fh = assert(io.open(result.path, "rb"))
+    local text = fh:read("*a")
+    fh:close()
+    eq(text:find("-a\0b\n+a\0c\n", 1, true) ~= nil, true, "the bytes are in the file")
+
+    local clipboard = vim.g.clipboard
+    vim.g.clipboard = {
+      name = "spec",
+      copy = {
+        ["+"] = function(lines)
+          text = table.concat(lines, "~")
+        end,
+        ["*"] = function() end,
+      },
+      paste = {
+        ["+"] = function()
+          return {}
+        end,
+        ["*"] = function()
+          return {}
+        end,
+      },
+    }
+    local ok, run_err = pcall(run, { source = a, target = b, output = "clipboard" })
+    vim.g.clipboard = clipboard
+    assert(ok, run_err)
+    eq(text:find("-a\nb~+a\nc~", 1, true) ~= nil, true, "and on the clipboard: " .. text)
+  end)
+
   if #failed > 0 then
     error(table.concat(failed, "\n"), 0)
   end

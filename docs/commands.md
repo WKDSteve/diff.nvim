@@ -234,8 +234,11 @@ started from. Neovim's diffmode would otherwise compare the panes of both.
   `:Diff` is refused. `:DiffClear` drops the diff with its changes. Unsaved
   changes in the file you started from do not matter: its window stays.
 - A pane in which you have opened another file since stays open.
-- `source=current` is the buffer you are in, also in a pane of the first diff.
-  `base=` has to start from the file itself.
+- In a pane of the first diff, `source=current` is not the pane but the file that
+  diff was started from, and so are the left side of `base=` and the current
+  buffer of `:DiffBuffers` and `:DiffHistory`. If no window shows the file any
+  more, it gets one of its own. Lines selected in a pane (`:'<,'>Diff`) are the
+  lines of the pane.
 
 ## `:DiffClear`
 

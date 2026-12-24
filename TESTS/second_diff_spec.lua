@@ -100,17 +100,148 @@ return function(H)
     core.clear()
     eq(options(origin), plain, "after :DiffClear the origin window has its own options again")
 
-    -- from a pane of the first: "current" is that pane, as ever ---------------
+    -- from a pane of the first: "current" is the file, not the pane ------------
+    for _, view in ipairs({ "vsplit", "inline", "float" }) do
+      origin, file = fresh()
+      first = run(("target=%sa.txt view=%s"):format(dir, view))
+      api.nvim_set_current_win(first.windows[1])
+      second = run("target=" .. dir .. "b.txt")
+      eq(#second.windows, 1, view .. ": the file has its window already")
+      eq(api.nvim_win_get_buf(origin), file, view .. ": left, the file itself")
+      eq(vim.wo[origin].diff, true, view .. ": which is in the diff")
+      eq(text(second.windows[1]), "one b", view .. ": right, the target")
+      eq(api.nvim_win_is_valid(first.windows[1]), false, view .. ": the pane is closed")
+      eq(#diffed(), 2, view .. ": two windows in the diff")
+      api.nvim_set_current_win(second.windows[1])
+      run("target=" .. dir .. "c.txt")
+      eq(vim.wo[origin].diff, true, view .. ": and so on from a pane of the second")
+      eq(#api.nvim_tabpage_list_wins(0), 2, view .. ": two windows")
+    end
+
+    -- both panes of a diff between two other files, and of the summary of two folders
+    for label, args in pairs({
+      files = ("source=%sa.txt target=%sb.txt"):format(dir, dir),
+      folders = ("source=%s target=%s"):format(dir, H.tmpdir()),
+    }) do
+      origin = fresh()
+      for i = 1, label == "files" and 2 or 1 do
+        api.nvim_set_current_win(origin)
+        first = run(args)
+        api.nvim_set_current_win(first.windows[i])
+        local out = run("target=" .. dir .. "c.txt output=file")
+        local written = table.concat(vim.fn.readfile(out.path), "\n")
+        ok(written:find("%-two\n%+c"), label .. " " .. i .. ": the file: " .. written)
+      end
+      run("target=" .. dir .. "c.txt")
+      eq(vim.wo[origin].diff, true, label .. ": the file is in the next diff")
+    end
+
+    -- the summary of two folders that was started in a pane
     origin = fresh()
     first = run("target=" .. dir .. "a.txt")
     api.nvim_set_current_win(first.windows[1])
+    first = run(("source=%s target=%s"):format(dir, H.tmpdir()))
+    api.nvim_set_current_win(first.windows[1])
+    run("target=" .. dir .. "c.txt")
+    eq(vim.wo[origin].diff, true, "leads back to the file as well")
+
+    -- lines selected in a pane are lines of the pane
+    origin = fresh()
+    first = run("target=" .. dir .. "a.txt")
+    api.nvim_set_current_win(first.windows[1])
+    core.run("target=" .. dir .. "b.txt", { line1 = 2, line2 = 2 }, {
+      on_done = function(r)
+        second = r
+      end,
+    })
+    eq(text(second.windows[1]), "a", "the selected line")
+    api.nvim_set_current_win(second.windows[1])
+    run("target=" .. dir .. "c.txt")
+    eq(vim.wo[origin].diff, true, "the next diff is about the file again")
+
+    -- the window has moved on to another file, which is left alone
+    origin, file = fresh()
+    first = run("target=" .. dir .. "a.txt")
+    api.nvim_win_set_buf(origin, vim.fn.bufadd(dir .. "c.txt"))
+    api.nvim_set_current_win(first.windows[1])
+    vim.bo[first.buffers[1]].modifiable = true
+    api.nvim_buf_set_lines(first.buffers[1], 0, 1, false, { "typed" })
+    eq(run("target=" .. dir .. "b.txt"), nil, "a pane with an edit is not thrown away")
+    eq(text(first.windows[1]), "typed a", "the edit is still there")
+    core.clear()
+    api.nvim_win_set_buf(origin, file)
+    first = run("target=" .. dir .. "a.txt")
+    api.nvim_win_set_buf(origin, vim.fn.bufadd(dir .. "c.txt"))
+    api.nvim_set_current_win(first.windows[1])
     second = run("target=" .. dir .. "b.txt")
-    eq(#second.windows, 2, "the pane that closes gets a window of its own for its lines")
-    eq(text(second.windows[1]), "one a", "left: what the pane showed")
-    eq(text(second.windows[2]), "one b", "right: the target")
-    eq(api.nvim_win_is_valid(first.windows[1]), false, "the pane itself is closed")
-    eq(#diffed(), 2, "two windows in the diff")
-    eq(options(origin), plain, "the origin window is out of it, with its own options")
+    eq(#second.windows, 2, "the file gets a window of its own")
+    eq(api.nvim_win_get_buf(second.windows[1]), file, "left: the file")
+    eq(vim.wo[origin].diff, false, "the window with the other file is not in the diff")
+    eq(api.nvim_win_is_valid(first.windows[1]), false, "the pane is closed")
+
+    -- the buffer of the file is unloaded: its text comes from the disk again
+    api.nvim_set_current_win(second.windows[2])
+    vim.cmd("silent! only")
+    api.nvim_buf_delete(file, { unload = true, force = true })
+    local out = run("target=" .. dir .. "c.txt output=file")
+    local written = table.concat(vim.fn.readfile(out.path), "\n")
+    ok(written:find("%-two\n%+c"), "an unloaded file is read: " .. written)
+
+    -- the pickers of :DiffBuffers and :DiffHistory
+    local cfg = require("diff.config").get()
+    local history = require("diff.core.history")
+    local real_select, real_log = cfg.select_fn, history.log
+    for label, start in pairs({
+      buffers = function(opts)
+        core.run_buffers("", opts)
+      end,
+      history = function(opts)
+        history.run("", opts)
+      end,
+    }) do
+      origin, file = fresh()
+      vim.bo[vim.fn.bufadd(dir .. "c.txt")].buflisted = true
+      vim.fn.bufload(dir .. "c.txt")
+      first = run("target=" .. dir .. "a.txt")
+      api.nvim_set_current_win(first.windows[1])
+      local items, logged
+      cfg.select_fn = function(list, _, choose)
+        items = list
+        choose(vim.tbl_filter(function(item)
+          return item:find("c.txt", 1, true) ~= nil
+        end, list)[1])
+      end
+      ---@diagnostic disable-next-line: duplicate-set-field
+      history.log = function(name, _, callback)
+        logged = name
+        callback(nil, "stub")
+      end
+      start({ on_done = function() end })
+      cfg.select_fn, history.log = real_select, real_log
+      if label == "buffers" then
+        eq(table.concat(items, " "):find("file.txt", 1, true), nil, "the file is no candidate")
+        eq(vim.wo[origin].diff, true, "and it is the left side")
+        eq(#diffed(), 2, "of a diff with two windows")
+      else
+        eq(logged, api.nvim_buf_get_name(file), "the commits of the file are listed")
+      end
+    end
+
+    -- in the tab page of view=tab, and with the file gone
+    origin, file = fresh()
+    first = run("target=" .. dir .. "a.txt view=tab")
+    api.nvim_set_current_win(first.windows[2])
+    second = run("target=" .. dir .. "b.txt")
+    eq(#second.windows, 1, "view=tab: the file is beside the pane")
+    eq(vim.wo[first.windows[1]].diff, true, "and stays there")
+    eq(vim.wo[origin].diff, false, "the window in the first tab page is not touched")
+    api.nvim_set_current_win(second.windows[1])
+    api.nvim_buf_delete(file, { force = true })
+    for _, args in ipairs({ "", " output=file", (" base=%sa.txt"):format(dir) }) do
+      local res, err = run("target=" .. dir .. "c.txt" .. args)
+      eq(res, nil, "a file that is gone is an error" .. args)
+      ok(err and err:find("no longer valid", 1, true), tostring(err))
+    end
 
     -- from the floating window, and with the working window closed ---------------
     fresh()
@@ -162,10 +293,10 @@ return function(H)
     run(("base=%sa.txt target=%sb.txt"):format(dir, dir))
     eq(#api.nvim_tabpage_list_wins(0), 3, "a three-way diff replaces the summary")
     api.nvim_set_current_win(diffed()[2])
-    local res, err = run(("base=%sa.txt target=%sc.txt"):format(dir, dir))
-    eq(res, nil, "a three-way diff cannot start from a pane that closes")
-    ok(err and err:find("not from a pane", 1, true), "and says so: " .. tostring(err))
-    eq(#diffed(), 3, "the open one stays")
+    local res = run(("base=%sa.txt target=%sc.txt"):format(dir, dir))
+    eq(#res.windows, 2, "one from a pane has the file on the left, too")
+    eq(vim.wo[origin].diff, true, "in its own window")
+    eq(#diffed(), 3, "beside base and target")
 
     -- a second diff that fails leaves the first ------------------------------
     origin = fresh()
@@ -220,6 +351,7 @@ return function(H)
     vim.bo[first.buffers[1]].modifiable = true
     api.nvim_buf_set_lines(first.buffers[1], 0, 1, false, { "typed" })
     errors = {}
+    local err
     res, err = run("target=" .. dir .. "b.txt")
     eq(res, nil, "a pane with an edit is not thrown away")
     ok(

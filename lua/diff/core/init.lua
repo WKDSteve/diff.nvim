@@ -294,7 +294,9 @@ local function begin_session(view, ctx, started, uses_origin_win)
   end
   return session.begin(tab, {
     started = started,
-    stays = uses_origin_win and ctx.origin_win or nil,
+    from = { win = ctx.origin_win, buf = ctx.source_bufnr },
+    -- a file that is not in its window gets one of its own
+    stays = uses_origin_win and not displaced_source(ctx) and ctx.origin_win or nil,
   })
 end
 
@@ -318,10 +320,8 @@ local function execute_three_way(opts, ctx, on_done)
   local done, fail = reporters(on_done)
   local started = session.start()
 
-  -- The left side is the live buffer, and this one closes with the diff it belongs to.
-  if opts.view ~= "tab" and session.closes_buffer(ctx.origin_win, ctx.source_bufnr) then
-    local msg =
-      "base= (three-way diff) starts from the file to edit, not from a pane of the open diff"
+  if not validate.buf_valid(ctx.source_bufnr) then
+    local msg = "source buffer is no longer valid"
     notify.error(msg)
     fail(msg)
     return
@@ -494,8 +494,7 @@ function M.execute(opts, ctx, on_done)
   -- `source=current` (the default) with no range -- and it is worth keeping:
   -- the left side stays editable, so :diffget/:diffput write into the file
   -- being saved (the same property three-way diffs rely on, see
-  -- docs/three-way-diff.md). A pane of the diff this one replaces is no such
-  -- buffer: it closes, so its lines are read like those of any other source.
+  -- docs/three-way-diff.md).
   --
   -- Every other source (a buffer number, a file path, clipboard, git:<rev>, a
   -- URL) and every range resolve to lines that are *not* what that window is
@@ -510,7 +509,6 @@ function M.execute(opts, ctx, on_done)
     and (opts.view == "vsplit" or opts.view == "split" or opts.view == "tab")
     and opts.source == "current"
     and ctx.range == nil
-    and (opts.view == "tab" or not session.closes_buffer(ctx.origin_win, ctx.source_bufnr))
 
   ---@internal
   ---Hand the source side's lines to `callback`, or skip straight to it with an
@@ -521,7 +519,11 @@ function M.execute(opts, ctx, on_done)
     if not uses_origin_buffer then
       -- The visual range applies to the source side only (the selection lives
       -- in the buffer that was current when :Diff was invoked).
-      resolve_side_async(opts.source, "source", ctx, ctx.range, callback)
+      local from = ctx
+      if opts.source == "current" and ctx.range and ctx.range_bufnr then
+        from = vim.tbl_extend("force", ctx, { source_bufnr = ctx.range_bufnr })
+      end
+      resolve_side_async(opts.source, "source", from, ctx.range, callback)
       return
     end
     if not validate.buf_valid(ctx.source_bufnr) then
@@ -552,7 +554,7 @@ function M.execute(opts, ctx, on_done)
 
       local src_label
       if opts.source == "current" then
-        src_label = "buf:" .. ctx.source_bufnr
+        src_label = "buf:" .. (ctx.range and ctx.range_bufnr or ctx.source_bufnr)
         if ctx.range then
           src_label = src_label .. string.format("@%d-%d", ctx.range.line1, ctx.range.line2)
         end
@@ -913,11 +915,15 @@ function M.run(raw_args, range, run_opts)
     sel = { line1 = range.line1, line2 = range.line2 }
   end
 
+  local origin_win, source_bufnr =
+    session.original(api.nvim_get_current_win(), api.nvim_get_current_buf())
   ---@type DiffNvim.Context
   local ctx = {
-    source_bufnr = api.nvim_get_current_buf(),
-    origin_win = api.nvim_get_current_win(),
+    source_bufnr = source_bufnr,
+    origin_win = origin_win,
     range = sel,
+    -- the line numbers of a selection belong to the buffer it was made in
+    range_bufnr = sel and api.nvim_get_current_buf() or nil,
   }
 
   local cfg = config.get().diff
@@ -1083,11 +1089,10 @@ end
 function M.run_buffers(raw_args, run_opts)
   local _, fail, guarded_on_done = reporters(type(run_opts) == "table" and run_opts.on_done or nil)
 
+  local origin_win, source_bufnr =
+    session.original(api.nvim_get_current_win(), api.nvim_get_current_buf())
   ---@type DiffNvim.Context
-  local ctx = {
-    source_bufnr = api.nvim_get_current_buf(),
-    origin_win = api.nvim_get_current_win(),
-  }
+  local ctx = { source_bufnr = source_bufnr, origin_win = origin_win }
 
   local cfg = config.get().diff
   local kv, unknown_kv =

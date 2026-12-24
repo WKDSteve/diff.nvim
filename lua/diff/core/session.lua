@@ -23,6 +23,11 @@ local M = {}
 ---@field members table<integer, boolean>  Every window of the diff, the origin window included
 ---@field buffers table<integer, boolean>  Every buffer of the diff, the user's own included
 ---@field scratch table<integer, integer>  Scratch buffer -> its changedtick when it was shown
+---@field from DiffNvim.Session.From    Where it was started
+
+---@class DiffNvim.Session.From
+---@field win integer    The window with the file
+---@field buf integer    The file
 
 ---@class DiffNvim.Session.New
 ---@field windows integer[]     Windows diff.nvim opened
@@ -45,16 +50,29 @@ function M.start()
   return runs
 end
 
----Whether the next diff in the tab page of `win` closes `bufnr`, a pane of the open one.
+---The file a diff started in `win` is about. A pane of an open diff stands for the file that diff
+---was started from: the pane itself closes with the next one. Any other buffer is its own answer.
 ---@param win integer
 ---@param bufnr integer
----@return boolean
-function M.closes_buffer(win, bufnr)
-  if not validate.win_valid(win) then
-    return false
+---@return integer win  A window of the same tab page with the file, or `win` when there is none
+---@return integer bufnr
+function M.original(win, bufnr)
+  for _, open in pairs(sessions) do
+    if open.scratch[bufnr] then
+      local from = open.from
+      if validate.buf_valid(from.buf) and not api.nvim_buf_is_loaded(from.buf) then
+        pcall(vim.fn.bufload, from.buf)
+      end
+      local wins = validate.win_valid(win)
+          and api.nvim_tabpage_list_wins(api.nvim_win_get_tabpage(win))
+        or {}
+      wins = vim.tbl_filter(function(w)
+        return api.nvim_win_get_buf(w) == from.buf and api.nvim_win_get_config(w).relative == ""
+      end, wins)
+      return vim.tbl_contains(wins, from.win) and from.win or wins[1] or win, from.buf
+    end
   end
-  local old = sessions[api.nvim_win_get_tabpage(win)]
-  return old ~= nil and old.scratch[bufnr] ~= nil
+  return win, bufnr
 end
 
 ---@internal
@@ -117,7 +135,7 @@ end
 ---Get ready to open a diff in `tab`, in the place of the one that is there. Exactly one of the two
 ---functions of the answer has to be called afterwards.
 ---@param tab integer|nil  nil: the new diff gets a tab page of its own and replaces nothing
----@param opts { started: integer, stays?: integer }  `stays`: a window that is part of the new diff, too
+---@param opts { started: integer, from: DiffNvim.Session.From, stays?: integer }  `stays`: a window that is part of the new diff, too
 ---@return DiffNvim.Session.Swap|nil swap  nil: the open diff has to stay
 ---@return string|nil err
 function M.begin(tab, opts)
@@ -149,8 +167,14 @@ function M.begin(tab, opts)
   return {
     commit = function(new)
       ---@type DiffNvim.Session
-      local session =
-        { started = opts.started, opened = {}, members = {}, buffers = {}, scratch = {} }
+      local session = {
+        started = opts.started,
+        from = opts.from,
+        opened = {},
+        members = {},
+        buffers = {},
+        scratch = {},
+      }
       for _, win in ipairs(new.windows) do
         session.opened[win] = api.nvim_win_get_buf(win)
         session.members[win] = true

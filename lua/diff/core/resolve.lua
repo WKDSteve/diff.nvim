@@ -239,6 +239,10 @@ function M.resolve_lines(spec, label, literal)
     if not validate.buf_valid(bufnr) then
       return nil, string.format("%s: buffer %d does not exist or is invalid", label, bufnr)
     end
+    -- a buffer that was never shown (:badd, an argument list, a session) has no lines yet
+    if not api.nvim_buf_is_loaded(bufnr) then
+      pcall(fn.bufload, bufnr)
+    end
     return api.nvim_buf_get_lines(bufnr, 0, -1, false), nil
   end
 

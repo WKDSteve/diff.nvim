@@ -275,6 +275,16 @@ return function(H)
     eq(diffed(), "grün|zwei <> grün|zwei")
   end)
 
+  case(":DiffExit ends a diff in another tab page", function()
+    local one, two = write("j/1", "one\n"), write("j/2", "two\n")
+    edit(one)
+    run("target=" .. two)
+    vim.cmd("silent tabnew")
+    diff.exit()
+    vim.cmd("silent tabfirst")
+    eq(diffed(), "")
+  end)
+
   if #failed > 0 then
     error(table.concat(failed, "\n"), 0)
   end

@@ -27,14 +27,20 @@ function M.exit()
     vim.cmd("diffoff!")
     return
   end
-  -- Even when the *current* window isn't diffed, offer to clear a stray diff.
+  -- Even when the *current* window isn't diffed, offer to clear a stray diff. `diffoff!`
+  -- reaches one tab page only, so it runs in the one the diff is in.
+  local found = false
   for _, win in ipairs(api.nvim_list_wins()) do
     if validate.win_valid(win) and vim.wo[win].diff then
-      vim.cmd("diffoff!")
-      return
+      found = true
+      api.nvim_win_call(win, function()
+        vim.cmd("diffoff!")
+      end)
     end
   end
-  notify.info("Not in diff mode")
+  if not found then
+    notify.info("Not in diff mode")
+  end
 end
 
 ---Bind the exit key buffer-locally on a buffer the plugin just diffed.

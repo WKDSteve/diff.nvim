@@ -38,7 +38,15 @@ return {
       note = "one active scratch buffer",
     },
     { keys = ":Diff target=c.txt view=inline<CR>" },
-    { wait = [[require("diff").status() == "diff:2"]], note = "a second one counts" },
+    {
+      wait = [[vim.bo.filetype == "diff" and require("diff").status() == "diff:1"]],
+      note = "a second one in the tab page replaces the first",
+    },
+    { keys = ":Diff target=b.txt view=tab<CR>" },
+    {
+      wait = [[require("diff").status() == "diff:2"]],
+      note = "one in a tab page of its own counts",
+    },
     { expect = [[_G.line() == "[diff:2]"]], note = "live" },
     { keys = ":DiffClear<CR>" },
     { wait = [[require("diff").status() == "" and _G.line() == "[]"]], note = "and gone again" },

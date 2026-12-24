@@ -123,6 +123,13 @@ function M.check()
     end
   end
 
+  -- images.nvim is optional: without it, two image files cannot be compared.
+  if pcall(require, "images") then
+    vim.health.ok("images.nvim is available -- two image files are compared side by side")
+  else
+    vim.health.info("images.nvim is not installed -- comparing two image files only warns")
+  end
+
   vim.health.start("diff: gitsigns peek (gh)")
   local cfg = require("diff.config").get()
   if not cfg.features.gitsigns_peek then

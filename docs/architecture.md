@@ -18,6 +18,7 @@ lua/diff/
     url.lua                    http(s):// async fetch via curl + timeout timer
     pickers_bridge.lua         Optional select_fn adapter over lib.nvim.pick
     scratch.lua                Scratch-buffer lifecycle + cleanup_all() + active_count()
+    session.lua                One diff per tab page: the next :Diff takes the place of the open one
     render.lua                 Output renderers (buffer/prompt/file/clipboard/stat) + tab/float/three-way layouts + stat_list (qf/loc)
     directory.lua              Directory/recursive diff: source=/target= both real dirs -> per-file summary
   features/

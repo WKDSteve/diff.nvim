@@ -153,6 +153,10 @@ plus a reason, exactly like an unresolvable side, and never an empty result.
 > they are `bufhidden = "wipe"` and go away with their windows. `:DiffClear`
 > also takes down everything diff.nvim is tracking.
 
+A later run that opens a diff in the same tab page closes these windows
+([One diff per tab page](commands.md#one-diff-per-tab-page)), so check
+`nvim_win_is_valid` before using a handle that was kept.
+
 ### What each mode reports
 
 | Invocation | `buffers` | `windows` |

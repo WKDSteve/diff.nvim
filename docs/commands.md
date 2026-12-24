@@ -220,6 +220,23 @@ Same keys, same unknown-key report; see
 view hands its paths over this way
 ([Lua API › In a tree view](api.md#in-a-tree-view)).
 
+### One diff per tab page
+
+A second `:Diff` (or `:DiffBuffers`, `:DiffHistory`) in the same tab page closes
+the first: the windows and scratch buffers it opened, not the window you
+started from. Neovim's diffmode would otherwise compare the panes of both.
+
+- The first diff stays open when the second one opens nothing: a wrong name, two
+  equal sides in `view=inline`, or an `output=` without a window.
+- A diff in another tab page is not touched, and `view=tab` replaces nothing,
+  because it opens a tab page of its own.
+- If a pane of the first diff holds text you changed and did not save, the second
+  `:Diff` is refused. `:DiffClear` drops the diff with its changes. Unsaved
+  changes in the file you started from do not matter: its window stays.
+- A pane in which you have opened another file since stays open.
+- `source=current` is the buffer you are in, also in a pane of the first diff.
+  `base=` has to start from the file itself.
+
 ## `:DiffClear`
 
 Closes every scratch buffer diff.nvim created and disables diffmode in every

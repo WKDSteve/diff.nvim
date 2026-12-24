@@ -49,7 +49,7 @@ return function(H)
 
     ok(r.ok, "check() runs to completion: " .. tostring(r.err))
     eq(r.calls[1], "start: diff", "the report opens its own section first")
-    ok(r.text:find("Neovim >= 0.9", 1, true) ~= nil, "the Neovim version is reported")
+    ok(r.text:find("Neovim >= 0.11", 1, true) ~= nil, "the Neovim version is reported")
     ok(r.text:find("lib.nvim detected", 1, true) ~= nil, "lib.nvim is reported as present")
     ok(
       r.text:find("vim.text.diff is available", 1, true) ~= nil
@@ -135,20 +135,20 @@ return function(H)
     )
   end
 
-  -- Neovim older than 0.9 -----------------------------------------------------
+  -- Neovim older than 0.11 ----------------------------------------------------
   do
     local saved_has = vim.fn.has
     -- Test double over a typed surface; restored right after the case.
     ---@diagnostic disable-next-line: duplicate-set-field
     vim.fn.has = function(what)
-      if what == "nvim-0.9" then
+      if what == "nvim-0.11" then
         return 0
       end
       return saved_has(what)
     end
     local r = record()
     vim.fn.has = saved_has
-    ok(r.text:find("Neovim 0.9+ recommended", 1, true) ~= nil, "an old Neovim is reported")
+    ok(r.text:find("Neovim 0.11+ recommended", 1, true) ~= nil, "an old Neovim is reported")
   end
 
   -- git / curl missing from PATH ----------------------------------------------

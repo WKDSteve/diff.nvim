@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Neovim 0.9+ (0.10+ for `git:<rev>` and `http(s)://` sources/targets, which use `vim.system`)
+- Neovim 0.11+
 - [lib.nvim](https://github.com/WKDSteve/lib.nvim) — the `:Diff`/`:DiffClear`/`:DiffBuffers`/`:DiffOrig`/`:DiffExit` command layer (`lib.nvim.bindings.usercmd.composer`), plus notifications
 - Optional: a `git` executable on `PATH` for `git:<rev>` sources/targets
 - Optional: a `curl` executable on `PATH` for `http(s)://` sources/targets — see [URL sources](url-sources.md)

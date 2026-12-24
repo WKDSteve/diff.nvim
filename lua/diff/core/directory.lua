@@ -17,6 +17,7 @@ local render = require("diff.core.render")
 -- read_file: a NUL byte stays one byte of its line, as in every other source (resolve.lua).
 local resolve = require("diff.core.resolve")
 local scratch = require("diff.core.scratch")
+local split = require("diff.util.split")
 local list = require("lib.nvim.ui.list")
 
 local M = {}
@@ -325,12 +326,20 @@ function M.run(source_dir, target_dir, source_label, target_label, output, cfg, 
 
   -- output == "buffer" (default) — one scratch buffer, no native diffmode.
   local buf = scratch.create(lines, string.format("[DirDiff] %s -> %s", source_label, target_label))
+  local win
   if view == "tab" then
     vim.cmd(string.format("silent! tab sbuffer %d", buf))
+    win = vim.api.nvim_get_current_win()
   else
-    vim.cmd(string.format("silent! split | buffer %d", buf))
+    win = split.open("split", buf)
   end
-  return result({ buffers = { buf }, windows = { vim.api.nvim_get_current_win() } })
+  if not win then
+    scratch.discard(buf)
+    local msg = "could not open a window for the directory diff"
+    notify.error(msg)
+    return nil, msg
+  end
+  return result({ buffers = { buf }, windows = { win } })
 end
 
 return M

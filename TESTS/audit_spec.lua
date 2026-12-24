@@ -150,6 +150,45 @@ return function(H)
     eq(text:find("-a\nb~+a\nc~", 1, true) ~= nil, true, "and on the clipboard: " .. text)
   end)
 
+  case("without room for a split the window at hand keeps its buffer", function()
+    local one, two = write("d/1/x", "one\n"), write("d/2/x", "two\n")
+    local options = {}
+    for name, value in pairs({ winminheight = 1, winminwidth = 1, equalalways = false }) do
+      options[name], vim.o[name] = vim.o[name], value
+    end
+    local ok, err = pcall(function()
+      for _, args in ipairs({
+        { target = two, view = "inline" },
+        { target = two, view = "vsplit" },
+        { target = two, view = "split" },
+        { source = base .. "/d/1", target = base .. "/d/2" },
+        "DiffOrig",
+      }) do
+        edit(one)
+        for _, cmd in ipairs({ "split", "vsplit" }) do
+          while pcall(vim.cmd, "silent " .. cmd) do
+          end
+        end
+        local win = api.nvim_get_current_win()
+        if type(args) == "table" then
+          local result, run_err = run(args)
+          eq(result, nil, vim.inspect(args))
+          eq(type(run_err), "string")
+        else
+          diff.diff_origin()
+        end
+        eq(api.nvim_buf_get_name(api.nvim_win_get_buf(win)), one, vim.inspect(args))
+        eq(vim.wo[win].diff, false)
+        eq(require("diff.core.scratch").active_count(), 0, "nothing left behind")
+        vim.cmd("silent! only!")
+      end
+    end)
+    for name, value in pairs(options) do
+      vim.o[name] = value
+    end
+    assert(ok, err)
+  end)
+
   if #failed > 0 then
     error(table.concat(failed, "\n"), 0)
   end

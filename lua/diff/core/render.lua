@@ -12,6 +12,7 @@ local notify = require("diff.util.notify")
 local validate = require("diff.util.validate")
 local scratch = require("diff.core.scratch")
 local diffmode = require("diff.util.diffmode")
+local split = require("diff.util.split")
 local window = require("lib.nvim.window")
 local list = require("lib.nvim.ui.list")
 
@@ -295,38 +296,6 @@ function M.side_by_side(origin_win, scratch_buf, view, source_buf)
 
   local split_cmd = (view == "split") and "split" or "vsplit"
 
-  ---Open `buf` in a new split and hand back that window, or nil when it could
-  ---not be done.
-  ---
-  ---Two ways this fails, and both have to come back as nil. The command can
-  ---abort mid-line -- a `:split` hitting E36 leaves no new window, and the
-  ---`| buffer` after it never runs, so the current window is showing something
-  ---else entirely; enabling diffmode on *that* is how a diff ends up quietly
-  ---showing the wrong content, which is the whole failure mode `source_buf`
-  ---exists to remove. So the resulting window's buffer is verified rather than
-  ---assumed.
-  ---
-  ---And `silent!` does not make the command safe to call: it suppresses the
-  ---message, not the error. `vim.cmd("silent! buffer 3")` on a wiped buffer
-  ---still raises E86 into Lua -- verified -- which would escape this function,
-  ---escape `core.execute`, and take every cleanup path with it (the scratch
-  ---buffers never discarded, the caller's `on_done` never called). Hence the
-  ---pcall: the nil return is the contract, so nothing may leave by any other
-  ---route.
-  ---@param cmd string
-  ---@param buf integer
-  ---@return integer|nil
-  local function split_into(cmd, buf)
-    if not pcall(vim.cmd, string.format("silent! %s | buffer %d", cmd, buf)) then
-      return nil
-    end
-    local win = api.nvim_get_current_win()
-    if not validate.win_valid(win) or api.nvim_win_get_buf(win) ~= buf then
-      return nil
-    end
-    return win
-  end
-
   -- "tab" opens a fresh tab showing the left-hand side beside the scratch, so
   -- the diff never disturbs the existing window layout.
   if view == "tab" then
@@ -357,7 +326,7 @@ function M.side_by_side(origin_win, scratch_buf, view, source_buf)
       abandon_tab()
       return nil
     end
-    local right = split_into("vsplit", scratch_buf)
+    local right = split.open("vsplit", scratch_buf)
     if not right then
       notify.error("could not open the right-hand side of the diff")
       abandon_tab()
@@ -376,7 +345,7 @@ function M.side_by_side(origin_win, scratch_buf, view, source_buf)
   local left_win = origin_win
   local opened = {}
   if source_buf then
-    left_win = split_into(split_cmd, source_buf)
+    left_win = split.open(split_cmd, source_buf)
     if not left_win then
       notify.error("could not open the left-hand side of the diff")
       return nil
@@ -384,7 +353,7 @@ function M.side_by_side(origin_win, scratch_buf, view, source_buf)
     opened[#opened + 1] = left_win
   end
 
-  local new_win = split_into(split_cmd, scratch_buf)
+  local new_win = split.open(split_cmd, scratch_buf)
   if not new_win then
     notify.error("could not open the right-hand side of the diff")
     -- The source window, if we opened one, is ours to take back down.
@@ -684,6 +653,7 @@ end
 ---@param opts? { layout?: "split"|"float", word_diff?: boolean }
 ---@return integer|nil bufnr  The inline scratch buffer, or nil when nothing rendered
 ---@return integer|nil winid  The window it was opened in
+---@return string|nil err  Set when there was a diff but no room for its window
 function M.inline(origin_win, a_lines, b_lines, a_label, b_label, algorithm, ctxlen, opts)
   opts = opts or {}
 
@@ -712,8 +682,14 @@ function M.inline(origin_win, a_lines, b_lines, a_label, b_label, algorithm, ctx
   if validate.win_valid(origin_win) then
     api.nvim_set_current_win(origin_win)
   end
-  vim.cmd(string.format("silent! split | buffer %d", buf))
-  return buf, api.nvim_get_current_win()
+  local win = split.open("split", buf)
+  if not win then
+    scratch.discard(buf)
+    err = "could not open a window for the diff"
+    notify.error(err)
+    return nil, nil, err
+  end
+  return buf, win
 end
 
 ---Echo the unified diff to the message area.

@@ -40,6 +40,24 @@ return function(H)
     vim.cmd("silent edit " .. vim.fn.fnameescape(path))
   end
 
+  ---Run a diff and wait for its end.
+  ---@param args string|table
+  ---@return table|nil result
+  ---@return string|nil err
+  local function run(args)
+    local got
+    diff.run(args, {
+      on_done = function(result, err)
+        got = { result, err }
+      end,
+    })
+    vim.wait(15000, function()
+      return got ~= nil
+    end, 5)
+    assert(got, "on_done was not called")
+    return got[1], got[2]
+  end
+
   ---The contents of the windows in diffmode, left to right.
   ---@return string
   local function diffed()
@@ -89,6 +107,14 @@ return function(H)
     end)
     git.resolve = resolve
     assert(ok, err)
+  end)
+
+  case("a buffer that is not loaded yet is not empty", function()
+    local one, two = write("b/1", "one\n"), write("b/2", "two\n")
+    edit(one)
+    vim.cmd("badd " .. two)
+    run("target=" .. vim.fn.bufnr(two))
+    eq(diffed(), "one <> two")
   end)
 
   if #failed > 0 then

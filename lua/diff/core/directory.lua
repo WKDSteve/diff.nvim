@@ -196,13 +196,21 @@ local function diff_trees(source_dir, target_dir, algorithm, ctxlen, max_files)
 end
 
 ---@internal
+---A name on one line: a file name may hold a line break, a buffer line may not.
+---@param name string
+---@return string
+local function one_line(name)
+  return (name:gsub("%c", " "))
+end
+
+---@internal
 ---Render `entries` as a flat list of summary lines, one per changed file.
 ---@param entries DiffNvim.Directory.FileEntry[]
 ---@param source_label string
 ---@param target_label string
 ---@return string[]
 local function format_summary(entries, source_label, target_label)
-  local lines = { string.format("%s -> %s", source_label, target_label), "" }
+  local lines = { string.format("%s -> %s", one_line(source_label), one_line(target_label)), "" }
   if #entries == 0 then
     lines[#lines + 1] = "No differences found"
     return lines
@@ -211,7 +219,8 @@ local function format_summary(entries, source_label, target_label)
   for _, e in ipairs(entries) do
     total_added = total_added + e.added
     total_removed = total_removed + e.removed
-    lines[#lines + 1] = string.format("  %s  +%-5d -%-5d  %s", e.status, e.added, e.removed, e.rel)
+    lines[#lines + 1] =
+      string.format("  %s  +%-5d -%-5d  %s", e.status, e.added, e.removed, one_line(e.rel))
   end
   lines[#lines + 1] = ""
   lines[#lines + 1] = string.format(

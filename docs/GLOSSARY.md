@@ -43,7 +43,6 @@ more. How to use the commands is in [commands.md](commands.md).
 | **Unified diff** | The `---` / `+++` / `@@` text form that `inline`, `prompt`, `file` and `clipboard` deliver. | [commands.md](commands.md#rangediff-target-source-base-view-output) |
 | **Hunk** | One block of changed lines; what `stat` counts and the quickfix entries point to. | [commands.md](commands.md#rangediff-target-source-base-view-output) |
 | **Picker resolution** | Which chooser is used: `select_fn`, then pickers.nvim, then the chooser of ui.nvim. | [configuration.md](configuration.md#picker-resolution) |
-| **Asynchronous** | `git:{rev}` and URL sources are fetched in the background; the editor stays usable and the diff appears when the data is there. | [url-sources.md](url-sources.md#how-it-works) |
 
 ## Neovim
 
@@ -58,10 +57,9 @@ more. How to use the commands is in [commands.md](commands.md).
 
 | Term | Meaning here | More |
 | --- | --- | --- |
-| **git** | Needed only for `git:{rev}` sources and `:DiffHistory`. | [installation.md](installation.md#requirements) |
 | **curl** | Fetches URL sources, with a timeout and a size cap. | [url-sources.md](url-sources.md) |
-| **lib.nvim** | Shared base of the plugins of this family; required, the commands are built on it. | [lib.nvim](https://github.com/WKDSteve/lib.nvim) |
-| **ui.nvim** | Chooser and input prompts when pickers.nvim is not there. | [ui.nvim](https://github.com/WKDSteve/ui.nvim) |
+| **lib.nvim** | Shared base of the plugins of this family: command layer, notifications, file writes, progress. | [lib.nvim](https://github.com/WKDSteve/lib.nvim) |
+| **ui.nvim** | Confirm, select and input floats (`ui.kit`) used for every question. | [ui.nvim](https://github.com/WKDSteve/ui.nvim) |
 | **pickers.nvim** | Optional fuzzy picker for choosing sources. | [pickers.nvim](https://github.com/WKDSteve/pickers.nvim) |
 | **images.nvim** | Optional; shows two images side by side. | [images.nvim](https://github.com/WKDSteve/images.nvim) |
-| **testing.nvim** | Test runner of this family; runs the specs. | [testing.nvim](https://github.com/WKDSteve/testing.nvim) |
+| **testing.nvim** | Test runner of this family; runs the specs headless. | [testing.nvim](https://github.com/WKDSteve/testing.nvim) |

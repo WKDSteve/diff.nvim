@@ -285,6 +285,12 @@ return function(H)
     eq(diffed(), "")
   end)
 
+  case("two dots in the path of git:<rev>:<path> are no range", function()
+    local resolve = require("diff.core.resolve")
+    eq(resolve.split_git_range("git:HEAD:a..b.txt"), nil)
+    eq(select(2, resolve.split_git_range("git:v1.2..HEAD")), "HEAD")
+  end)
+
   if #failed > 0 then
     error(table.concat(failed, "\n"), 0)
   end

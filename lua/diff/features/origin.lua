@@ -38,12 +38,24 @@ local function saved_lines(path, bufnr)
   if bo.binary then
     cmd[#cmd + 1] = "++bin"
   end
-  cmd[#cmd + 1] = fn.fnameescape(path)
+  -- On Windows nothing keeps a `$HOME` inside a name from being replaced on the command line, and `:read` with `++enc`
+  -- cannot go through nvim_cmd(): the file is read under a name without one.
+  local copy
+  if fn.has("win32") == 1 and path:find("$", 1, true) then
+    copy = fn.tempname()
+    if not vim.uv.fs_copyfile(path, copy) then
+      return plain
+    end
+  end
+  cmd[#cmd + 1] = fn.fnameescape(copy or path)
 
   local tmp = api.nvim_create_buf(false, true)
   local ok = pcall(api.nvim_buf_call, tmp, function()
     vim.cmd(table.concat(cmd, " "))
   end)
+  if copy then
+    vim.uv.fs_unlink(copy)
+  end
   -- `:read` puts the file below the one empty line of the new buffer
   local lines = ok and api.nvim_buf_get_lines(tmp, 1, -1, false) or nil
   pcall(api.nvim_buf_delete, tmp, { force = true })

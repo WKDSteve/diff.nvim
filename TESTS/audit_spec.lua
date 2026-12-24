@@ -37,7 +37,13 @@ return function(H)
 
   ---@param path string
   local function edit(path)
-    vim.cmd("silent edit " .. vim.fn.fnameescape(path))
+    -- not fnameescape(): on Windows a `$HOME` in the name would be replaced all the same
+    vim.cmd({
+      cmd = "edit",
+      args = { path },
+      magic = { file = false, bar = false },
+      mods = { silent = true },
+    })
   end
 
   ---Run a diff and wait for its end.

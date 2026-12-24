@@ -156,7 +156,7 @@ return function(H)
       eq(argv[2], "-c", "argv[2] is -c (a global option, before the subcommand)")
       eq(argv[3], "core.quotePath=false", "core.quotePath is forced off")
       eq(argv[4], "-C", "argv[4] is -C (no shell cd)")
-      eq(argv[5], vim.fs.normalize(root), "-C gets the normalized repo root")
+      eq(argv[5], H.canonical(root), "-C gets the normalized repo root")
       eq(argv[6], "--literal-pathspecs", "the file name is no pattern")
       eq(argv[7], "log", "argv[7] is the log subcommand")
       ok(vim.tbl_contains(argv, "--follow"), "--follow is passed (renames are tracked)")
@@ -516,7 +516,7 @@ return function(H)
       for _, cmd in ipairs(calls) do
         eq(
           cmd[3],
-          vim.fs.normalize(right_root),
+          H.canonical(right_root),
           "unnamed buffer + anchor: -C uses the anchor's root, not the (nonexistent) buffer name's"
         )
       end
@@ -543,7 +543,7 @@ return function(H)
       for _, cmd in ipairs(calls) do
         eq(
           cmd[3],
-          vim.fs.normalize(right_root),
+          H.canonical(right_root),
           "cross-repo buffer + anchor: -C uses the anchor's repo, not the current buffer's unrelated one"
         )
       end

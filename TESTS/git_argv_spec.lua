@@ -129,7 +129,7 @@ return function(H)
       "HEAD~2:./src/deep/file.lua",
       "object is <rev>:./<path-relative-to--C>, lib.nvim.git's own spelling"
     )
-    eq(argv[3], vim.fs.normalize(root), "-C gets the normalized repo root")
+    eq(argv[3], H.canonical(root), "-C gets the normalized repo root")
 
     eq(err, nil, "a clean exit reports no error")
     eq(table.concat(lines or {}, "|"), "alpha|beta", "stdout becomes the content lines")
@@ -177,7 +177,7 @@ return function(H)
     eq(err, nil, "a backslash-spelled buffer name still resolves inside the repo")
     local argv = get().cmd
     eq(argv[5], "HEAD:./src/deep/file.lua", "backslash spelling yields the same <rev>:./<path>")
-    eq(argv[3], vim.fs.normalize(root), "backslash spelling yields the same repo root")
+    eq(argv[3], H.canonical(root), "backslash spelling yields the same repo root")
   end
 
   -- A `.git` *file* (worktree/submodule) is a repo root too ------------------
@@ -191,7 +191,7 @@ return function(H)
     local git = fresh_git()
     local _, err = await(git, "git:HEAD", wt .. "/a.lua")
     eq(err, nil, "a .git file (worktree/submodule) is accepted as a repo root")
-    eq(get().cmd[3], vim.fs.normalize(wt), "-C points at the worktree directory")
+    eq(get().cmd[3], H.canonical(wt), "-C points at the worktree directory")
   end
 
   -- Failure branches around the spawn ----------------------------------------

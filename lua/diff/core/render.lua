@@ -302,6 +302,21 @@ function M.side_by_side(origin_win, scratch_buf, view, source_buf)
     local left_buf = source_buf or api.nvim_win_get_buf(origin_win)
     vim.cmd("tabnew")
     local new_tab = api.nvim_get_current_tabpage()
+    local empty = api.nvim_get_current_buf()
+
+    ---`:tabnew` comes with an empty buffer, and `:buffer` does not take it away again: it
+    ---would stay in the buffer list, one more for every diff.
+    ---@return nil
+    local function drop_empty()
+      if
+        api.nvim_buf_is_valid(empty)
+        and api.nvim_buf_get_name(empty) == ""
+        and not vim.bo[empty].modified
+        and #fn.win_findbuf(empty) == 0
+      then
+        pcall(api.nvim_buf_delete, empty, {})
+      end
+    end
 
     ---Give up on the tab this branch opened. Without it a failed render left
     ---the fresh tab behind, and since the caller then disposes of the scratch
@@ -313,6 +328,7 @@ function M.side_by_side(origin_win, scratch_buf, view, source_buf)
         pcall(api.nvim_set_current_tabpage, new_tab)
         pcall(vim.cmd, "silent! tabclose")
       end
+      drop_empty()
     end
 
     if not pcall(vim.cmd, string.format("silent! buffer %d", left_buf)) then
@@ -334,6 +350,7 @@ function M.side_by_side(origin_win, scratch_buf, view, source_buf)
     end
     diffmode.set(left, true)
     diffmode.set(right, true)
+    drop_empty()
     -- Both of these are ours: `tabnew` created the window `left` lives in.
     return { left, right }
   end

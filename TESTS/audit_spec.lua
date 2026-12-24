@@ -189,6 +189,16 @@ return function(H)
     assert(ok, err)
   end)
 
+  case("view=tab leaves no empty buffer in the list", function()
+    local one, two = write("e/1", "one\n"), write("e/2", "two\n")
+    edit(one)
+    run("view=tab target=" .. two)
+    eq(diffed(), "one <> two")
+    for _, info in ipairs(vim.fn.getbufinfo({ buflisted = 1 })) do
+      eq(info.name, one, "a listed buffer")
+    end
+  end)
+
   if #failed > 0 then
     error(table.concat(failed, "\n"), 0)
   end

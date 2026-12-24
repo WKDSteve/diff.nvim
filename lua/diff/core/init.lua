@@ -101,6 +101,44 @@ local function is_utf8(text)
   return rest:find("[\128-\255]") == nil
 end
 
+---The options with every relative path as an absolute one, in the directory `:Diff` was
+---given in. A picker, a `git:<rev>` or a URL takes its time, and a window with a
+---directory of its own (`:lcd`, `:tcd`) that is entered meanwhile would make the same
+---path name another file. The labels keep what was typed (@see side_label).
+---@internal
+---@param opts DiffNvim.ResolvedOpts
+---@param ctx DiffNvim.Context
+---@return DiffNvim.ResolvedOpts
+local function pin_paths(opts, ctx)
+  if not ctx.cwd then
+    return opts
+  end
+  local pinned = vim.tbl_extend("force", {}, opts)
+  for _, side in ipairs({ "source", "target", "base" }) do
+    local spec = opts[side]
+    if
+      type(spec) == "string"
+      and spec ~= "current"
+      and spec ~= "clipboard"
+      and resolve.as_bufnr(spec) == nil
+      and not url.is_url_spec(spec)
+      and not require("diff.core.git").is_git_spec(spec)
+    then
+      local path = resolve.spec_path(spec, is_literal(ctx, spec))
+      local absolute = path:find("^/") or path:find("^%a:[/\\]") or path:find("^\\\\")
+      if path ~= "" and not absolute then
+        local abs = ctx.cwd:gsub("[/\\]+$", "") .. "/" .. path
+        ctx.literal = ctx.literal or {}
+        ctx.literal[abs] = true
+        ctx.typed = ctx.typed or {}
+        ctx.typed[abs] = spec
+        pinned[side] = abs
+      end
+    end
+  end
+  return pinned
+end
+
 ---Bytes of a file, a revision or a URL in the encoding the buffer of the "current" side
 ---was read with: the buffer is UTF-8 in memory, so a latin1 file differed from itself in
 ---every line with an umlaut. Lines that are valid UTF-8 stay as they are.
@@ -198,8 +236,10 @@ end
 ---is already its own best label and is passed through unchanged.
 ---@internal
 ---@param spec DiffNvim.Source|DiffNvim.Target
+---@param ctx DiffNvim.Context
 ---@return string
-local function side_label(spec)
+local function side_label(spec, ctx)
+  spec = ctx.typed and ctx.typed[spec] or spec
   local bufnr = resolve.as_bufnr(spec)
   if bufnr == nil then
     return one_line(tostring(spec))
@@ -351,8 +391,8 @@ local function execute_three_way(opts, ctx, on_done)
         return
       end
 
-      local base_label = side_label(opts.base)
-      local tgt_label = side_label(opts.target)
+      local base_label = side_label(opts.base, ctx)
+      local tgt_label = side_label(opts.target, ctx)
       local base_buf = scratch.create(base_lines, string.format("[Diff:base] %s", base_label))
       local tgt_buf = scratch.create(tgt_lines, string.format("[Diff:target] %s", tgt_label))
 
@@ -431,6 +471,7 @@ end
 ---@param on_done? DiffNvim.RunOpts.OnDone  Called once when the diff finishes
 ---@return nil
 function M.execute(opts, ctx, on_done)
+  opts = pin_paths(opts, ctx)
   if opts.base then
     execute_three_way(opts, ctx, on_done)
     return
@@ -453,8 +494,8 @@ function M.execute(opts, ctx, on_done)
     local dir_result, dir_err = directory.run(
       resolve.spec_path(opts.source --[[@as string]], is_literal(ctx, opts.source)),
       resolve.spec_path(opts.target --[[@as string]], is_literal(ctx, opts.target)),
-      tostring(opts.source),
-      tostring(opts.target),
+      ctx.typed and ctx.typed[opts.source] or tostring(opts.source),
+      ctx.typed and ctx.typed[opts.target] or tostring(opts.target),
       opts.output,
       config.get().diff,
       opts.view
@@ -559,9 +600,9 @@ function M.execute(opts, ctx, on_done)
           src_label = src_label .. string.format("@%d-%d", ctx.range.line1, ctx.range.line2)
         end
       else
-        src_label = side_label(opts.source)
+        src_label = side_label(opts.source, ctx)
       end
-      local tgt_label = side_label(opts.target)
+      local tgt_label = side_label(opts.target, ctx)
 
       -- The text outputs create nothing the caller could take down again, so
       -- they all report the same empty result -- what matters to a caller is
@@ -921,6 +962,7 @@ function M.run(raw_args, range, run_opts)
   local ctx = {
     source_bufnr = source_bufnr,
     origin_win = origin_win,
+    cwd = vim.fn.getcwd(),
     range = sel,
     -- the line numbers of a selection belong to the buffer it was made in
     range_bufnr = sel and api.nvim_get_current_buf() or nil,

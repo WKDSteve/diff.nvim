@@ -23,7 +23,7 @@ only — the target is always taken in full.
 | `ask` | Force the interactive picker (same as omitting `target=`) |
 | `git:{rev}` | The current file at a git revision (see below) |
 | `http(s)://{url}` | Content fetched from a URL, async (see below) |
-| `{path}` | A file (tab-completed) |
+| `{path}` | A file (tab-completed). A relative path is meant in the directory `:Diff` was given in, whatever window is entered while a picker is open |
 | `{number}` | An already-open buffer number |
 
 When `target=` is omitted, an interactive picker is shown.

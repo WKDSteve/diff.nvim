@@ -93,6 +93,8 @@
 ---@field range        DiffNvim.Range|nil  Selected span when :Diff got a range
 ---@field range_bufnr  integer|nil     Buffer the span was selected in
 ---@field literal      table<string, true>|nil  The paths the table form of run() gave: taken as they are, `~`/`$VAR` not expanded (nil for the string form)
+---@field cwd          string|nil  Directory at invocation: relative paths are meant in it (nil: the current one)
+---@field typed        table<string, string>|nil  What was typed for a path that core.execute made absolute, for the labels
 ---@field anchor       string|nil  Overrides `source_bufnr`'s name as the path `git:<rev>` resolution anchors its repo-root lookup on -- for a caller (core/history.lua) that already resolved the right file/root independently of whichever buffer happened to be current, and would otherwise get `source_bufnr`'s (possibly unrelated, possibly unnamed) buffer instead
 
 ---@class DiffNvim.HistoryEntry

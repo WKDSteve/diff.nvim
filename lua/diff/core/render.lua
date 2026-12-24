@@ -243,6 +243,17 @@ local function with_header(unified, a_label, b_label)
   return vim.split(header, "\n", { plain = true })
 end
 
+---@internal
+---The lines as Vim's functions want them: a NUL byte is "\n" inside a line there. A
+---string with a real one becomes a Blob, which writefile() and setreg() refuse.
+---@param lines string[]
+---@return string[]
+local function nul_as_newline(lines)
+  return vim.tbl_map(function(line)
+    return (line:gsub("%z", "\n"))
+  end, lines)
+end
+
 ---Open a split (or a new tab), load the scratch buffer, enable native
 ---diffmode in both windows. Returns the windows it opened, or nil (after
 ---notifying) when the layout could not be produced, so the caller can dispose
@@ -758,7 +769,7 @@ function M.file(a_lines, b_lines, a_label, b_label, algorithm, ctxlen)
     return nil, nil
   end
   local tmp = fn.tempname() .. ".diff"
-  local ok = pcall(fn.writefile, with_header(unified, a_label, b_label), tmp)
+  local ok = pcall(fn.writefile, nul_as_newline(with_header(unified, a_label, b_label)), tmp)
   if not ok then
     local msg = "could not write diff to: " .. tmp
     notify.error(msg)
@@ -788,7 +799,12 @@ function M.clipboard(a_lines, b_lines, a_label, b_label, algorithm, ctxlen)
     return nil
   end
   local text = string.format("--- %s\n+++ %s\n", a_label, b_label) .. unified
-  fn.setreg("+", text)
+  if text:find("\0", 1, true) then
+    local lines = vim.split((text:gsub("\n$", "")), "\n", { plain = true })
+    fn.setreg("+", nul_as_newline(lines), "V")
+  else
+    fn.setreg("+", text)
+  end
   notify.info("Unified diff copied to clipboard")
   return nil
 end

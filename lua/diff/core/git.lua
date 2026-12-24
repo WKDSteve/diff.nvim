@@ -37,7 +37,27 @@ function M.repo_root(start_dir)
   if not hit then
     return nil
   end
-  return vim.fs.normalize(vim.fs.dirname(hit))
+  return vim.fs.normalize(vim.fs.dirname(hit), { expand_env = false })
+end
+
+---The absolute path of a file and the root of the repository it lives in. A linked file, or one
+---below a linked folder (dotfiles), belongs to the repository of the file it points at. The name is
+---taken as it is: `$HOME.md` is a file, not a variable.
+---@param name string
+---@return string abspath
+---@return string|nil root
+function M.locate(name)
+  local plain = vim.fs.normalize(fn.fnamemodify(name, ":p"), { expand_env = false })
+  local dir = vim.uv.fs_realpath(vim.fs.dirname(plain))
+  local real = vim.uv.fs_realpath(plain) or (dir and dir .. "/" .. vim.fs.basename(plain))
+  if real then
+    real = vim.fs.normalize(real, { expand_env = false })
+    local root = M.repo_root(vim.fs.dirname(real))
+    if root then
+      return real, root
+    end
+  end
+  return plain, M.repo_root(vim.fs.dirname(plain))
 end
 
 ---Resolve a `git:<rev>` specifier against the file backing `bufname`.
@@ -87,8 +107,7 @@ function M.resolve(spec, bufname, label, cb)
     return cb(nil, label .. ": git:" .. rev .. " needs a file-backed buffer")
   end
 
-  local abspath = vim.fs.normalize(fn.fnamemodify(bufname, ":p"))
-  local root = M.repo_root(vim.fs.dirname(abspath))
+  local abspath, root = M.locate(bufname)
   if not root then
     return cb(nil, label .. ": not inside a git repository")
   end

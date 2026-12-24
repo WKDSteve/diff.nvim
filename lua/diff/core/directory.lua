@@ -76,6 +76,11 @@ local function list_files(dir, max_files)
         break
       end
       local rel = rel_dir == "" and name or (rel_dir .. "/" .. name)
+      -- a linked file is compared like the file it points at; a linked folder is not walked
+      if kind == "link" then
+        local stat = vim.uv.fs_stat(abs .. "/" .. rel)
+        kind = stat and stat.type == "file" and "file" or kind
+      end
       if kind == "directory" then
         pending[#pending + 1] = rel
       elseif kind == "file" and not has_hidden_segment(rel) then

@@ -310,6 +310,16 @@ return function(H)
     eq(diffed(), "one <> two")
   end)
 
+  case("only the changed characters are highlighted at the end of a line", function()
+    run({ source = write("l/1", "grün\n"), target = write("l/2", "grün!\n"), view = "inline" })
+    local marked = {}
+    for _, mark in ipairs(api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })) do
+      local line = api.nvim_buf_get_lines(0, mark[2], mark[2] + 1, false)[1]
+      marked[#marked + 1] = line:sub(mark[3] + 1, mark[4].end_col)
+    end
+    eq(table.concat(marked, "|"), "!")
+  end)
+
   if #failed > 0 then
     error(table.concat(failed, "\n"), 0)
   end

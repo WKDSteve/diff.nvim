@@ -298,6 +298,79 @@ return function(H)
     eq(vim.wo[origin].diff, true, "in its own window")
     eq(#diffed(), 3, "beside base and target")
 
+    -- :DiffOrig ----------------------------------------------------------------
+    local orig = require("diff.features.origin").run
+    origin, file = fresh()
+    first = run("target=" .. dir .. "a.txt")
+    api.nvim_set_current_win(origin)
+    api.nvim_buf_set_lines(file, 0, 1, false, { "unsaved" })
+    local function saved()
+      local shown = vim.tbl_filter(function(w)
+        return w ~= origin
+      end, diffed())
+      return #shown == 1 and shown[1] or nil
+    end
+    orig()
+    eq(api.nvim_win_is_valid(first.windows[1]), false, ":DiffOrig replaces an open diff")
+    eq(#api.nvim_tabpage_list_wins(0), 2, "two windows")
+    eq(text(saved()), "one two", "the saved version")
+    eq(api.nvim_get_current_win(), origin, "the cursor is in the file")
+    local before_orig = saved()
+    orig()
+    eq(api.nvim_win_is_valid(before_orig), false, "and its own")
+    eq(scratch.active_count(), 1, "one scratch buffer")
+    before_orig = saved()
+    api.nvim_set_current_win(before_orig)
+    orig()
+    eq(api.nvim_win_is_valid(before_orig), false, "the pane is replaced")
+    eq(#diffed(), 2, "also from the pane with the saved version")
+    eq(vim.wo[origin].diff, true, "for the same file")
+    before_orig = saved()
+    api.nvim_set_current_win(before_orig)
+    second = run("target=" .. dir .. "b.txt")
+    eq(api.nvim_win_is_valid(before_orig), false, "and a :Diff replaces it")
+    eq(#diffed(), 2, "two windows in the diff")
+    eq(vim.wo[origin].diff, true, "the file is one of them")
+
+    local split_mod = require("diff.util.split")
+    local real_split = split_mod.open
+    ---@diagnostic disable-next-line: duplicate-set-field
+    split_mod.open = function()
+      return nil
+    end
+    errors = {}
+    orig()
+    split_mod.open = real_split
+    eq(#errors, 1, "without room it is an error")
+    eq(#diffed(), 2, "and the open diff goes on")
+    eq(scratch.active_count(), 1, "with nothing left of the other")
+
+    vim.bo[second.buffers[1]].modifiable = true
+    api.nvim_buf_set_lines(second.buffers[1], 0, 1, false, { "typed" })
+    errors = {}
+    orig()
+    ok(errors[1] and errors[1]:find("unsaved changes; save them", 1, true), "an edit is kept")
+    eq(text(second.windows[1]), "typed b", "in its pane")
+
+    origin, file = fresh()
+    first = run("target=" .. dir .. "a.txt")
+    api.nvim_win_set_buf(origin, vim.fn.bufadd(dir .. "c.txt"))
+    api.nvim_set_current_win(first.windows[1])
+    vim.bo.modifiable = true
+    api.nvim_buf_set_lines(0, 0, 1, false, { "typed" })
+    orig()
+    eq(text(first.windows[1]), "typed a", "an edit is kept, too, when the file has no window")
+    core.clear()
+    api.nvim_win_set_buf(origin, file)
+    first = run("target=" .. dir .. "a.txt")
+    api.nvim_win_set_buf(origin, vim.fn.bufadd(dir .. "c.txt"))
+    api.nvim_set_current_win(first.windows[1])
+    orig()
+    eq(api.nvim_win_get_buf(0), file, "a file without a window gets one")
+    eq(#diffed(), 2, "beside its saved version")
+    eq(vim.wo[origin].diff, false, "the window with the other file is not in the diff")
+    eq(#api.nvim_tabpage_list_wins(0), 3, "and the pane is closed")
+
     -- a second diff that fails leaves the first ------------------------------
     origin = fresh()
     first = run("target=" .. dir .. "a.txt")

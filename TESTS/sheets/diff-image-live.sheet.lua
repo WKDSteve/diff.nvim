@@ -3,7 +3,8 @@
 -- lays the two pictures out side by side, and a `view=`/`output=` passed along is ignored (no text diff, no hunk
 -- message). Only the last step of images.nvim, writing the graphics to the terminal, is a recorder: a child editor
 -- has no terminal that draws pictures, so how the gallery looks stays a person's check (`manual`). images.nvim comes
--- from $IMAGES_NVIM_DIR, .deps, a sibling or what lazy.nvim installed; a reported skip without it. No feature.
+-- from $IMAGES_NVIM_DIR, .deps, a sibling or what lazy.nvim installed; a reported skip without it, and on Neovim 0.11,
+-- where images.nvim sends nothing to the terminal. No feature.
 return {
   id = "diff.image-live",
   title = "diff.nvim: an image pair goes to the real images.nvim gallery, side by side",
@@ -15,6 +16,10 @@ return {
         return _G.live_dir("images.nvim") ~= nil
       end)()]],
       reason = "images.nvim is not installed here",
+    },
+    {
+      lua = [[vim.api.nvim_ui_send ~= nil]],
+      reason = "images.nvim draws no pictures on Neovim 0.11 (nvim_ui_send came with 0.12)",
     },
   },
   steps = {

@@ -271,6 +271,51 @@ return function(H)
     eq(diffmode_window_count(), 0, "and no diffmode is left anywhere")
   end
 
+  -- The saved lines come from exactly this file, whatever characters its name holds ------------
+  do
+    vim.env.LITERAL_NAME = "expanded"
+    local cwd, dir = vim.fn.getcwd(), H.tmpdir()
+    vim.api.nvim_set_current_dir(dir)
+    local names = {
+      "plain.txt",
+      "with space.txt",
+      "$LITERAL_NAME.txt",
+      "`mkdir marker`.txt",
+      "+x.txt",
+      "50%.txt",
+      "#1.txt",
+      "[1].txt",
+    }
+    if vim.fn.has("win32") == 0 then
+      names[#names + 1] = "line\nbreak.txt" -- no file can have this name on Windows
+    end
+    for _, name in ipairs(names) do
+      reset()
+      -- latin1: read as the buffer has it, not as plain bytes
+      local f = assert(io.open(dir .. name, "wb"))
+      f:write("caf\233\n")
+      f:close()
+      local buf = vim.fn.bufadd(dir .. name)
+      vim.fn.bufload(buf)
+      vim.api.nvim_set_current_buf(buf)
+      eq(vim.bo[buf].fileencoding, "latin1", "the encoding of " .. name)
+      notices(origin.run)
+      local saved
+      for _, w in ipairs(vim.api.nvim_list_wins()) do
+        local b = vim.api.nvim_win_get_buf(w)
+        if b ~= buf then
+          saved = table.concat(vim.api.nvim_buf_get_lines(b, 0, -1, false), "|")
+        end
+      end
+      eq(saved, "café", "the saved text of " .. name)
+      eq(vim.uv.fs_stat(dir .. "marker"), nil, "nothing ran: " .. name)
+    end
+    reset()
+    vim.env.LITERAL_NAME = nil
+    vim.api.nvim_set_current_dir(cwd)
+    vim.fn.delete(dir, "rf")
+  end
+
   config.setup({})
   reset()
 end

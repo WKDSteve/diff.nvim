@@ -951,7 +951,8 @@ function M.run(raw_args, range, run_opts)
 
   -- A missing target, or an explicit "ask", forces the interactive picker.
   local need_target = (not kv.target) or kv.target == "" or kv.target == "ask"
-  local need_source = kv.source == "ask"
+  -- the left side of a three-way diff is the live buffer, whatever `default_source` says
+  local need_source = opts.source == "ask" and not has_base
   local need_base = has_base and kv.base == "ask"
 
   -- A cancelled picker is not an error, but it is still "nothing was

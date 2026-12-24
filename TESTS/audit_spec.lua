@@ -291,6 +291,25 @@ return function(H)
     eq(select(2, resolve.split_git_range("git:v1.2..HEAD")), "HEAD")
   end)
 
+  case('default_source = "ask" asks', function()
+    local one, two = write("k/1", "one\n"), write("k/2", "two\n")
+    local config = require("diff.config")
+    local asked = {}
+    config.setup({
+      diff = { default_source = "ask" },
+      select_fn = function(items, opts, on_choice)
+        asked[#asked + 1] = opts.prompt
+        on_choice(items[1], 1)
+      end,
+    })
+    edit(one)
+    local ok, err = pcall(run, "target=" .. two)
+    config.setup()
+    assert(ok, err)
+    eq(table.concat(asked, "|"), "Diff source:")
+    eq(diffed(), "one <> two")
+  end)
+
   if #failed > 0 then
     error(table.concat(failed, "\n"), 0)
   end

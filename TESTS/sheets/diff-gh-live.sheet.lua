@@ -15,8 +15,23 @@ local INLINE = [[(function()
               out[#out + 1] = chunk[1]
             end
           end
-          return table.concat(out)
+          local text = table.concat(out)
+          -- a newer gitsigns puts only the line number here
+          if not text:match("^%s*%d*%s*$") then
+            return text
+          end
         end
+      end
+    end
+  end
+  -- ... and the old line into a small window of its own
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    if vim.api.nvim_win_get_config(win).relative ~= "" then
+      local first, last = vim.fn.line("w0", win), vim.fn.line("w$", win)
+      local buf = vim.api.nvim_win_get_buf(win)
+      local text = table.concat(vim.api.nvim_buf_get_lines(buf, first - 1, last, false))
+      if text:find("version", 1, true) then
+        return text
       end
     end
   end

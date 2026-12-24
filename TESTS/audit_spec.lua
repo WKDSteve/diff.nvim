@@ -231,6 +231,37 @@ return function(H)
     eq(vim.fn.readfile(result.path)[3], "No differences found")
   end)
 
+  case(":DiffOrig reads UTF-16, and shows a binary file as its bytes", function()
+    edit(write("h/wide", "\255\254o\0n\0e\0\n\0t\0w\0o\0\n\0"))
+    vim.cmd("silent edit ++enc=utf-16le")
+    diff.diff_origin()
+    eq(diffed(), "one|two <> one|two")
+    diff.clear()
+    vim.cmd("silent! only!")
+    edit(write("h/binary", "\137PNG\0\1\n"))
+    diff.diff_origin()
+    eq(diffed():find("\137PNG\0\1", 1, true) ~= nil, true, "the bytes")
+  end)
+
+  case(":DiffOrig shows no difference without an edit", function()
+    for name, content in pairs({
+      latin1 = "gr\252n\nzwei\n",
+      mixed = "one\r\ntwo\nthree\r\n",
+      crlf = "one\r\ntwo\r\n",
+      bom = "\239\187\191one\ntwo\n",
+      ["no newline"] = "one\ntwo",
+      empty = "",
+    }) do
+      edit(write("h/" .. name .. " $HOME", content))
+      local before = api.nvim_get_current_buf()
+      diff.diff_origin()
+      local own = table.concat(api.nvim_buf_get_lines(before, 0, -1, false), "|")
+      eq(diffed(), own .. " <> " .. own, name)
+      diff.clear()
+      vim.cmd("silent! only!")
+    end
+  end)
+
   if #failed > 0 then
     error(table.concat(failed, "\n"), 0)
   end

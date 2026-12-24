@@ -28,6 +28,27 @@ local M = {}
 local RS = "\1"
 local FS = "\31"
 
+local ESCAPES = { t = "\t", n = "\n", r = "\r", a = "\a", b = "\b", f = "\f", v = "\v" }
+
+---git puts a path with a quote, a backslash or a control character between quotes, `core.quotePath`
+---or not: `"q\"t.md"`.
+---@param path string|nil
+---@return string|nil
+local function unquote(path)
+  local inner = path and path:match('^"(.*)"$')
+  if not inner then
+    return path
+  end
+  return (
+    inner:gsub("\\(.)([0-7]?[0-7]?)", function(c, rest)
+      if c:match("[0-7]") and #rest == 2 then
+        return string.char(tonumber(c .. rest, 8))
+      end
+      return (ESCAPES[c] or c) .. rest
+    end)
+  )
+end
+
 ---Parse `git log --name-status --pretty=format:"<RS><H><FS><h><FS><ad><FS><an><FS><s>"`
 ---output into entries. Pure string work, kept separate from `M.log` so it is
 ---testable without a git executable.
@@ -68,10 +89,10 @@ function M.parse(raw)
             if status then
               if status:sub(1, 1) == "R" or status:sub(1, 1) == "C" then
                 local old, new = rest:match("^(.-)\t(.+)$")
-                parent_path = old
-                path = new
+                parent_path = unquote(old)
+                path = unquote(new)
               else
-                path = rest
+                path = unquote(rest)
               end
             end
           end
@@ -109,8 +130,7 @@ function M.log(bufname, max_entries, cb)
     return cb(nil, "file history needs a file path")
   end
 
-  local abspath = vim.fs.normalize(fn.fnamemodify(bufname, ":p"))
-  local root = git.repo_root(vim.fs.dirname(abspath))
+  local abspath, root = git.locate(bufname)
   if not root then
     return cb(nil, "not inside a git repository")
   end
@@ -133,6 +153,8 @@ function M.log(bufname, max_entries, cb)
     "core.quotePath=false",
     "-C",
     root,
+    -- `[1].txt` is a name, not a pattern that means `1.txt`
+    "--literal-pathspecs",
     "log",
     "--follow",
     "--name-status",
@@ -146,7 +168,8 @@ function M.log(bufname, max_entries, cb)
   local ok = pcall(function()
     vim.system(argv, { text = true }, function(res)
       vim.schedule(function()
-        if res.code ~= 0 then
+        -- a killed git reports code 0 and a signal
+        if res.code ~= 0 or (res.signal or 0) ~= 0 then
           local msg = (type(res.stderr) == "string" and res.stderr ~= "") and vim.trim(res.stderr)
             or "git log failed"
           return cb(nil, msg)

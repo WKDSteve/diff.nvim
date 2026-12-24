@@ -40,9 +40,10 @@ local function saved_lines(path, bufnr)
     cmd[#cmd + 1] = "++bin"
   end
   -- On Windows nothing keeps a `$HOME` inside a name from being replaced on the command line, and `:read` with `++enc`
-  -- cannot go through nvim_cmd(): the file is read under a name without one.
+  -- cannot go through nvim_cmd(): the file is read under a name without one. The same for a line break, which ends the
+  -- command everywhere.
   local copy
-  if fn.has("win32") == 1 and path:find("$", 1, true) then
+  if path:find("[\r\n]") or (fn.has("win32") == 1 and path:find("$", 1, true)) then
     copy = fn.tempname()
     if not vim.uv.fs_copyfile(path, copy) then
       return plain

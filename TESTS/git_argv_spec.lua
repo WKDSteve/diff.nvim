@@ -110,11 +110,15 @@ return function(H)
 
     local call = get()
     ok(call ~= nil, "resolve() spawned something")
-    local argv = call.cmd
+    local argv = H.git_call(call.cmd)
     eq(argv[1], "git", "argv[1] is the bare binary name, not a shell string")
-    eq(argv[2], "-C", "argv[2] is -C (git is run in the repo, never via cd)")
-    eq(argv[4], "show", "argv[4] is the show subcommand")
-    eq(#argv, 5, "argv has exactly five elements -- nothing is concatenated")
+    eq(argv[2], "-C", "git gets -C (it is run in the repo, never via cd)")
+    eq(argv[4], "show", "then the show subcommand")
+    eq(
+      #argv,
+      5,
+      "argv has exactly five elements beside the switches of lib.nvim -- nothing is concatenated"
+    )
     eq(call.opts.text, false, "spawned with text=false -- lib.nvim.git.show_async is byte-exact")
 
     -- The two path-bearing elements are the ones a separator mismatch would
@@ -148,7 +152,7 @@ return function(H)
     local git = fresh_git()
     await(git, "git:HEAD", spaced_root .. "/my dir/my file.lua")
 
-    local argv = get().cmd
+    local argv = H.git_call(get().cmd)
     eq(#argv, 5, "a path with spaces does not add argv elements")
     eq(argv[5], "HEAD:./my dir/my file.lua", "spaces are passed through unquoted and unsplit")
   end
@@ -161,7 +165,11 @@ return function(H)
     local get = stub_system({ code = 0, stdout = "y\n", stderr = "" })
     local git = fresh_git()
     await(git, "git:refs/heads/feature", file)
-    eq(get().cmd[5], "refs/heads/feature:./src/deep/file.lua", "a full refspec survives the strip")
+    eq(
+      H.git_call(get().cmd)[5],
+      "refs/heads/feature:./src/deep/file.lua",
+      "a full refspec survives the strip"
+    )
   end
 
   -- Windows: a backslash-spelled buffer name must reach the same argv -------
@@ -175,7 +183,7 @@ return function(H)
     local backslashed = file:gsub("/", "\\")
     local _, err = await(git, "git:HEAD", backslashed)
     eq(err, nil, "a backslash-spelled buffer name still resolves inside the repo")
-    local argv = get().cmd
+    local argv = H.git_call(get().cmd)
     eq(argv[5], "HEAD:./src/deep/file.lua", "backslash spelling yields the same <rev>:./<path>")
     eq(argv[3], H.canonical(root), "backslash spelling yields the same repo root")
   end
@@ -191,7 +199,7 @@ return function(H)
     local git = fresh_git()
     local _, err = await(git, "git:HEAD", wt .. "/a.lua")
     eq(err, nil, "a .git file (worktree/submodule) is accepted as a repo root")
-    eq(get().cmd[3], H.canonical(wt), "-C points at the worktree directory")
+    eq(H.git_call(get().cmd)[3], H.canonical(wt), "-C points at the worktree directory")
   end
 
   -- Failure branches around the spawn ----------------------------------------

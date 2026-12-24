@@ -70,6 +70,19 @@ function H.canonical(path)
   return vim.fs.normalize(vim.uv.fs_realpath(path) or vim.fn.fnamemodify(path, ":p"))
 end
 
+--- A recorded git command without the switches lib.nvim puts before `-C <dir>` (`-c <key>=<value>`, so that a
+--- repository starts no program): which ones is lib.nvim's to decide and to test.
+---@param cmd string[]
+---@return string[]
+function H.git_call(cmd)
+  for i, arg in ipairs(cmd) do
+    if arg == "-C" then
+      return vim.list_extend({ cmd[1] }, cmd, i)
+    end
+  end
+  return cmd
+end
+
 --- Write `content` (a list of lines) to `path`, creating parent directories.
 ---@param path string
 ---@param lines string[]

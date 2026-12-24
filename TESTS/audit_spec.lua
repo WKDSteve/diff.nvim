@@ -262,6 +262,11 @@ return function(H)
     end
   end)
 
+  case("a BOM is no difference", function()
+    local resolve = require("diff.core.resolve")
+    eq(table.concat(resolve.split_lines("\239\187\191one\r\ntwo\r\n"), "|"), "one|two")
+  end)
+
   if #failed > 0 then
     error(table.concat(failed, "\n"), 0)
   end

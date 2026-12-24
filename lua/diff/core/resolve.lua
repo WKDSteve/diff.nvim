@@ -148,7 +148,8 @@ end
 ---@param raw string
 ---@return string[]
 function M.split_lines(raw)
-  local lines = vim.split(raw, "\n", { plain = true })
+  -- a buffer keeps a BOM in 'bomb', and readfile() drops it
+  local lines = vim.split((raw:gsub("^\239\187\191", "")), "\n", { plain = true })
   -- One scan to answer "is there anything to strip at all", rather than a
   -- per-line sub() on payloads that have none -- which is every source on
   -- Linux and macOS, and on Windows with core.autocrlf=input.

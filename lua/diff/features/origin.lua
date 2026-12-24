@@ -17,6 +17,39 @@ local config = require("diff.config")
 
 local M = {}
 
+---@internal
+---The lines of the file as the buffer `bufnr` would get them now: with its encoding, its
+---line ends and its BOM. The plain bytes of a latin1 file, or of one in which only some
+---lines end in CRLF, differ from the buffer without a single edit.
+---@param path string
+---@param bufnr integer
+---@return string[]
+local function saved_lines(path, bufnr)
+  local bo = vim.bo[bufnr]
+  local plain = require("diff.core.resolve").read_file(path)
+  -- a binary file is shown as its bytes; in the wide encodings a NUL is part of the text
+  if not bo.fileencoding:find("^u[tc][fs]%-?[1-4]") and table.concat(plain):find("\0", 1, true) then
+    return plain
+  end
+  local cmd = { "silent noautocmd keepalt read", "++ff=" .. bo.fileformat }
+  if bo.fileencoding ~= "" then
+    cmd[#cmd + 1] = "++enc=" .. bo.fileencoding
+  end
+  if bo.binary then
+    cmd[#cmd + 1] = "++bin"
+  end
+  cmd[#cmd + 1] = fn.fnameescape(path)
+
+  local tmp = api.nvim_create_buf(false, true)
+  local ok = pcall(api.nvim_buf_call, tmp, function()
+    vim.cmd(table.concat(cmd, " "))
+  end)
+  -- `:read` puts the file below the one empty line of the new buffer
+  local lines = ok and api.nvim_buf_get_lines(tmp, 1, -1, false) or nil
+  pcall(api.nvim_buf_delete, tmp, { force = true })
+  return lines or plain
+end
+
 ---Diff the current buffer against the file it is backed by on disk.
 ---@return nil
 function M.run()
@@ -44,7 +77,7 @@ function M.run()
     return
   end
 
-  local disk_lines = require("diff.core.resolve").read_file(path)
+  local disk_lines = saved_lines(path, bufnr)
 
   -- Snapshot of the saved version as a tracked, read-only scratch buffer.
   local snap =

@@ -3,10 +3,10 @@
 ## Requirements
 
 - Neovim 0.9+ (0.10+ for `git:<rev>` and `http(s)://` sources/targets, which use `vim.system`)
-- [lib.nvim](https://github.com/WKDSteve/lib.nvim) — the `:Diff`/`:DiffClear`/`:DiffBuffers`/`:DiffOrig`/`:DiffExit` command layer (`lib.nvim.bindings.usercmd.composer`), plus notifications
+- [lib.nvim](https://github.com/WKDSteve/lib.nvim) — the `:Diff`/`:DiffClear`/`:DiffBuffers`/`:DiffOrig`/`:DiffHistory`/`:DiffExit` command layer (`lib.nvim.bindings.usercmd.composer`), plus notifications
 - Optional: a `git` executable on `PATH` for `git:<rev>` sources/targets
 - Optional: a `curl` executable on `PATH` for `http(s)://` sources/targets — see [URL sources](url-sources.md)
-- Optional: [pickers.nvim](https://github.com/WKDSteve/pickers.nvim) — a fuzzy target/source picker instead of the plain `vim.ui.select` (see [Around it](around-it.md))
+- Optional: [pickers.nvim](https://github.com/WKDSteve/pickers.nvim) — a fuzzy target/source picker instead of the `ui.kit` chooser (see [Around it](around-it.md))
 - Optional: [ui.nvim](https://github.com/WKDSteve/ui.nvim) — `ui.kit` backs the target/source picker (when pickers.nvim is absent) and the file-path/buffer-number prompts; the rest of the plugin loads without it, but those specific actions need it to work
 - Optional: [images.nvim](https://github.com/WKDSteve/images.nvim) — when both `source`/`target` are raster-image files, `:Diff` shows them side by side through it instead of text-diffing raw bytes (`diff.image_compare`, default on; see [Configuration](configuration.md))
 
@@ -21,10 +21,11 @@ it off with `vim.g.lib_nvim_deps_disable_first_run = true` (every plugin) or
 ## Package managers
 
 Every command and keymap the plugin registers under its *default* config
-needs its own trigger in a lazy spec — `cmd` alone only covers the five
-commands, not `gh` (bound by the default-on `features.gitsigns_peek`). Drop
-`"DiffProfile"` from `cmd` if you set `features.diffopt_profile = false`, and
-drop `keys = { "gh" }` if you set `features.gitsigns_peek = false`.
+needs its own trigger in a lazy spec — `cmd` alone only covers the commands,
+not `gh` (bound by the default-on `features.gitsigns_peek`). Drop
+`"DiffHistory"` from `cmd` if you set `features.diff_history = false`,
+`"DiffProfile"` if you set `features.diffopt_profile = false`, and
+`keys = { "gh" }` if you set `features.gitsigns_peek = false`.
 
 <details open>
 <summary><b>lazy.nvim</b></summary>
@@ -33,7 +34,7 @@ drop `keys = { "gh" }` if you set `features.gitsigns_peek = false`.
 {
   "WKDSteve/diff.nvim",
   dependencies = { "WKDSteve/lib.nvim" },
-  cmd = { "Diff", "DiffClear", "DiffBuffers", "DiffOrig", "DiffExit", "DiffProfile" },
+  cmd = { "Diff", "DiffClear", "DiffBuffers", "DiffOrig", "DiffHistory", "DiffExit", "DiffProfile" },
   keys = { "gh" }, -- features.gitsigns_peek's default-on hunk-peek keymap
   opts = {},
 }
@@ -44,7 +45,7 @@ Or via `config`:
 ```lua
 {
   "WKDSteve/diff.nvim",
-  cmd = { "Diff", "DiffClear", "DiffBuffers", "DiffOrig", "DiffExit", "DiffProfile" },
+  cmd = { "Diff", "DiffClear", "DiffBuffers", "DiffOrig", "DiffHistory", "DiffExit", "DiffProfile" },
   keys = { "gh" }, -- features.gitsigns_peek's default-on hunk-peek keymap
   config = function()
     require("diff").setup({})
@@ -60,7 +61,7 @@ Or via `config`:
 use {
   "WKDSteve/diff.nvim",
   requires = { "WKDSteve/lib.nvim" },
-  cmd = { "Diff", "DiffClear", "DiffBuffers", "DiffOrig", "DiffExit", "DiffProfile" },
+  cmd = { "Diff", "DiffClear", "DiffBuffers", "DiffOrig", "DiffHistory", "DiffExit", "DiffProfile" },
   keys = { "gh" }, -- features.gitsigns_peek's default-on hunk-peek keymap
   config = function()
     require("diff").setup({})

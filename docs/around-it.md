@@ -6,9 +6,10 @@ present. All of them are soft: without them, everything else works unchanged.
 [**pickers.nvim**](https://github.com/WKDSteve/pickers.nvim) — when it is
 set up, it answers `lib.nvim.pick`, and diff.nvim uses its fuzzy picker
 (telescope.nvim/fzf-lua/snacks.nvim, whichever pickers.nvim resolved) for the
-target and source pickers instead of the flat `vim.ui.select`. No
+target and source pickers instead of the `ui.kit` chooser of ui.nvim. No
 configuration needed; set `select_fn` for a different picker, or
-`use_pickers_nvim = false` to always use `vim.ui.select`. See
+`use_pickers_nvim = false` to always use the `ui.kit` chooser (which still
+defers to a real `vim.ui.select` override). See
 [Configuration › Picker resolution](configuration.md#picker-resolution).
 
 [**images.nvim**](https://github.com/WKDSteve/images.nvim) — makes

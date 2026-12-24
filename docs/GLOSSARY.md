@@ -59,7 +59,7 @@ more. How to use the commands is in [commands.md](commands.md).
 | --- | --- | --- |
 | **curl** | Fetches URL sources, with a timeout and a size cap. | [url-sources.md](url-sources.md) |
 | **lib.nvim** | Shared base of the plugins of this family: command layer, notifications, file writes, progress. | [lib.nvim](https://github.com/WKDSteve/lib.nvim) |
-| **ui.nvim** | Confirm, select and input floats (`ui.kit`) used for every question. | [ui.nvim](https://github.com/WKDSteve/ui.nvim) |
+| **ui.nvim** | Its `ui.kit` draws the choosers (unless `select_fn` or pickers.nvim takes over) and the prompts for a file path or buffer number. | [ui.nvim](https://github.com/WKDSteve/ui.nvim) |
 | **pickers.nvim** | Optional fuzzy picker for choosing sources. | [pickers.nvim](https://github.com/WKDSteve/pickers.nvim) |
 | **images.nvim** | Optional; shows two images side by side. | [images.nvim](https://github.com/WKDSteve/images.nvim) |
 | **testing.nvim** | Test runner of this family; runs the specs headless. | [testing.nvim](https://github.com/WKDSteve/testing.nvim) |

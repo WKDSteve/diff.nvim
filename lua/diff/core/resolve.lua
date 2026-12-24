@@ -183,7 +183,8 @@ function M.split_git_range(spec)
     return nil, nil
   end
   local rev_a, rev_b = spec:match("^git:(.-)%.%.(.+)$")
-  if rev_a and rev_b and rev_a ~= "" and rev_b ~= "" then
+  -- after a ":" the dots belong to a path (`git:HEAD:a..b.txt`)
+  if rev_a and rev_b and rev_a ~= "" and rev_b ~= "" and not rev_a:find(":", 1, true) then
     return rev_a, rev_b
   end
   return nil, nil

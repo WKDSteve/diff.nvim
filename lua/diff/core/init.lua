@@ -88,6 +88,39 @@ local function is_literal(ctx, spec)
   return type(spec) == "string" and ctx.literal ~= nil and ctx.literal[spec] == true
 end
 
+---@internal
+---@param text string
+---@return boolean
+local function is_utf8(text)
+  local cont = "[\128-\191]"
+  local rest = text
+    :gsub("[\240-\244]" .. cont .. cont .. cont, " ")
+    :gsub("[\224-\239]" .. cont .. cont, " ")
+    :gsub("[\194-\223]" .. cont, " ")
+  return rest:find("[\128-\255]") == nil
+end
+
+---Bytes of a file, a revision or a URL in the encoding the buffer of the "current" side
+---was read with: the buffer is UTF-8 in memory, so a latin1 file differed from itself in
+---every line with an umlaut. Lines that are valid UTF-8 stay as they are.
+---@internal
+---@param lines string[]
+---@param bufnr integer
+---@return string[]
+local function decode_like(lines, bufnr)
+  local enc = validate.buf_valid(bufnr) and vim.bo[bufnr].fileencoding or ""
+  -- the wide encodings cannot be cut into lines first
+  if enc == "" or enc:find("^utf") or enc:find("^ucs") then
+    return lines
+  end
+  return vim.tbl_map(function(line)
+    if line:find("[\128-\255]") and not is_utf8(line) then
+      return vim.iconv(line, enc, "utf-8") or line
+    end
+    return line
+  end, lines)
+end
+
 ---Resolve a side to its lines and hand `(lines, err)` to `callback`. Async for
 ---`http(s)://` specifiers (@see docs/url-sources.md) and for `git:<rev>`, which
 ---shells out to `git show`; every other specifier resolves synchronously and
@@ -100,6 +133,13 @@ end
 ---@param callback fun(lines: string[]|nil, err: string|nil): nil
 ---@return nil
 local function resolve_side_async(spec, label, ctx, range, callback)
+  if spec ~= "current" and spec ~= "clipboard" and resolve.as_bufnr(spec) == nil then
+    local deliver = callback
+    callback = function(lines, err)
+      deliver(lines and decode_like(lines, ctx.source_bufnr), err)
+    end
+  end
+
   if url.is_url_spec(spec) then
     url.fetch(spec --[[@as string]], label, {
       timeout_ms = config.get().diff.url_timeout_ms,

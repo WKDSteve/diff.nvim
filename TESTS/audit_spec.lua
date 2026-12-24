@@ -267,6 +267,14 @@ return function(H)
     eq(table.concat(resolve.split_lines("\239\187\191one\r\ntwo\r\n"), "|"), "one|two")
   end)
 
+  case("a latin1 file does not differ from itself", function()
+    local path = write("i/1", "gr\252n\nzwei\n")
+    edit(path)
+    eq(vim.bo.fileencoding, "latin1")
+    run("target=" .. path)
+    eq(diffed(), "grün|zwei <> grün|zwei")
+  end)
+
   if #failed > 0 then
     error(table.concat(failed, "\n"), 0)
   end

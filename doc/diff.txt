@@ -427,6 +427,11 @@ another tab page is not touched, and view=tab replaces nothing. If a pane of
 the first diff has unsaved changes, the second is refused; |:DiffClear| drops
 the diff with them.
 
+In a pane of the first diff, `source=current` is not the pane but the file that
+diff was started from, and so are the left side of `base=` and the current
+buffer of |:DiffBuffers| and |:DiffHistory|. If no window shows the file any
+more, it gets one of its own. Lines selected in a pane are lines of the pane.
+
 ------------------------------------------------------------------------------
 5.2 :DiffClear                                                   *:DiffClear*
 

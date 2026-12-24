@@ -339,10 +339,13 @@ function M.run(source_dir, target_dir, source_label, target_label, output, cfg, 
   end
 
   -- output == "buffer" (default) — one scratch buffer, no native diffmode.
-  local swap, swap_err = session.begin(
-    view ~= "tab" and vim.api.nvim_get_current_tabpage() or nil,
-    { started = session.start() }
-  )
+  local from_win, from_buf =
+    session.original(vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf())
+  local swap, swap_err =
+    session.begin(view ~= "tab" and vim.api.nvim_get_current_tabpage() or nil, {
+      started = session.start(),
+      from = { win = from_win, buf = from_buf },
+    })
   if not swap then
     swap_err = swap_err or "could not replace the open diff"
     notify.error(swap_err)

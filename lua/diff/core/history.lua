@@ -318,7 +318,9 @@ function M.run(raw_args, run_opts)
     return
   end
 
-  local source_bufnr = api.nvim_get_current_buf()
+  -- in a pane of an open diff: the file that diff was started from
+  local origin_win, source_bufnr =
+    require("diff.core.session").original(api.nvim_get_current_win(), api.nvim_get_current_buf())
 
   -- Whatever is left after stripping every recognized key=value TOKEN is the
   -- optional path positional. Unlike a blanket "%a+=[^%s]+" gsub (which
@@ -352,7 +354,7 @@ function M.run(raw_args, run_opts)
   -- failed or silently ran `-C` against the wrong repository.
   local ctx = {
     source_bufnr = source_bufnr,
-    origin_win = api.nvim_get_current_win(),
+    origin_win = origin_win,
     range = nil,
     anchor = bufname,
   }

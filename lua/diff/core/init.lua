@@ -13,6 +13,7 @@ local config = require("diff.config")
 local resolve = require("diff.core.resolve")
 local render = require("diff.core.render")
 local scratch = require("diff.core.scratch")
+local session = require("diff.core.session")
 local url = require("diff.core.url")
 
 local M = {}
@@ -220,6 +221,26 @@ local function reporters(on_done)
   end
 end
 
+---Make room for a diff in the tab page it will be shown in (@see diff.core.session).
+---@internal
+---@param view DiffNvim.View
+---@param ctx DiffNvim.Context
+---@param started integer
+---@param uses_origin_win boolean  The origin window is the left-hand side of the new diff
+---@return DiffNvim.Session.Swap|nil swap, string|nil err
+local function begin_session(view, ctx, started, uses_origin_win)
+  local tab = nil
+  if view ~= "tab" then
+    tab = (view ~= "float" and validate.win_valid(ctx.origin_win))
+        and api.nvim_win_get_tabpage(ctx.origin_win)
+      or api.nvim_get_current_tabpage()
+  end
+  return session.begin(tab, {
+    started = started,
+    stays = uses_origin_win and ctx.origin_win or nil,
+  })
+end
+
 ---Run a three-way diff: the origin window keeps its live buffer (left/local
 ---— still editable, which is the point of the layout), `base`
 ---(middle/ancestor) and `target` (right/remote) each get a read-only scratch
@@ -238,6 +259,16 @@ end
 ---@return nil
 local function execute_three_way(opts, ctx, on_done)
   local done, fail = reporters(on_done)
+  local started = session.start()
+
+  -- The left side is the live buffer, and this one closes with the diff it belongs to.
+  if opts.view ~= "tab" and session.closes_buffer(ctx.origin_win, ctx.source_bufnr) then
+    local msg =
+      "base= (three-way diff) starts from the file to edit, not from a pane of the open diff"
+    notify.error(msg)
+    fail(msg)
+    return
+  end
 
   resolve_side_async(opts.base, "base", ctx, nil, function(base_lines, base_err)
     if not base_lines then
@@ -252,6 +283,14 @@ local function execute_three_way(opts, ctx, on_done)
         tgt_err = tgt_err or "could not resolve target"
         notify.error(tgt_err)
         fail(tgt_err)
+        return
+      end
+
+      local swap, swap_err = begin_session(opts.view, ctx, started, opts.view ~= "tab")
+      if not swap then
+        swap_err = swap_err or "could not replace the open diff"
+        notify.error(swap_err)
+        fail(swap_err)
         return
       end
 
@@ -270,6 +309,7 @@ local function execute_three_way(opts, ctx, on_done)
         -- Never displayed, so nothing will ever wipe these two.
         scratch.discard(base_buf)
         scratch.discard(tgt_buf)
+        swap.rollback()
         fail("could not open the three-way diff")
         return
       end
@@ -277,6 +317,11 @@ local function execute_three_way(opts, ctx, on_done)
       local exit = require("diff.features.exit")
       exit.attach_buffer(base_buf)
       exit.attach_buffer(tgt_buf)
+      swap.commit({
+        windows = windows,
+        buffers = { base_buf, tgt_buf },
+        origin_win = ctx.origin_win,
+      })
 
       done({
         output = opts.output,
@@ -334,6 +379,7 @@ function M.execute(opts, ctx, on_done)
   end
 
   local done, fail = reporters(on_done)
+  local started = session.start()
 
   -- source= and target= both resolving to real, existing directories: this
   -- is a directory/recursive diff (a per-file summary), not a single
@@ -390,7 +436,8 @@ function M.execute(opts, ctx, on_done)
   -- `source=current` (the default) with no range -- and it is worth keeping:
   -- the left side stays editable, so :diffget/:diffput write into the file
   -- being saved (the same property three-way diffs rely on, see
-  -- docs/three-way-diff.md).
+  -- docs/three-way-diff.md). A pane of the diff this one replaces is no such
+  -- buffer: it closes, so its lines are read like those of any other source.
   --
   -- Every other source (a buffer number, a file path, clipboard, git:<rev>, a
   -- URL) and every range resolve to lines that are *not* what that window is
@@ -405,6 +452,7 @@ function M.execute(opts, ctx, on_done)
     and (opts.view == "vsplit" or opts.view == "split" or opts.view == "tab")
     and opts.source == "current"
     and ctx.range == nil
+    and (opts.view == "tab" or not session.closes_buffer(ctx.origin_win, ctx.source_bufnr))
 
   ---@internal
   ---Hand the source side's lines to `callback`, or skip straight to it with an
@@ -506,6 +554,15 @@ function M.execute(opts, ctx, on_done)
       -- output == "buffer"
       local exit = require("diff.features.exit")
 
+      local swap, swap_err =
+        begin_session(opts.view, ctx, started, uses_origin_buffer and opts.view ~= "tab")
+      if not swap then
+        swap_err = swap_err or "could not replace the open diff"
+        notify.error(swap_err)
+        fail(swap_err)
+        return
+      end
+
       if opts.view == "inline" or opts.view == "float" then
         local buf, win = render.inline(
           ctx.origin_win,
@@ -522,6 +579,9 @@ function M.execute(opts, ctx, on_done)
         )
         if buf then
           exit.attach_buffer(buf)
+          swap.commit({ windows = { win }, buffers = { buf } })
+        else
+          swap.rollback()
         end
         -- No buffer means render.inline found nothing to show (identical
         -- sides) or could not compute the diff; the first is a result with
@@ -554,6 +614,7 @@ function M.execute(opts, ctx, on_done)
           scratch.discard(src_buf)
         end
         scratch.discard(buf)
+        swap.rollback()
         fail("could not open the diff")
         return
       end
@@ -563,10 +624,13 @@ function M.execute(opts, ctx, on_done)
       end
       exit.attach_buffer(buf)
 
+      local buffers = src_buf and { src_buf, buf } or { buf }
+      swap.commit({ windows = windows, buffers = buffers, origin_win = ctx.origin_win })
+
       done({
         output = opts.output,
         view = opts.view,
-        buffers = src_buf and { src_buf, buf } or { buf },
+        buffers = buffers,
         windows = windows,
       })
     end)
@@ -1016,6 +1080,7 @@ end
 ---@return nil
 function M.clear()
   scratch.cleanup_all()
+  session.reset()
   notify.info("Diff cleared")
 end
 

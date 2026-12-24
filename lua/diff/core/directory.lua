@@ -17,6 +17,7 @@ local render = require("diff.core.render")
 -- read_file: a NUL byte stays one byte of its line, as in every other source (resolve.lua).
 local resolve = require("diff.core.resolve")
 local scratch = require("diff.core.scratch")
+local session = require("diff.core.session")
 local list = require("lib.nvim.ui.list")
 
 local M = {}
@@ -324,13 +325,24 @@ function M.run(source_dir, target_dir, source_label, target_label, output, cfg, 
   end
 
   -- output == "buffer" (default) — one scratch buffer, no native diffmode.
+  local swap, swap_err = session.begin(
+    view ~= "tab" and vim.api.nvim_get_current_tabpage() or nil,
+    { started = session.start() }
+  )
+  if not swap then
+    swap_err = swap_err or "could not replace the open diff"
+    notify.error(swap_err)
+    return nil, swap_err
+  end
   local buf = scratch.create(lines, string.format("[DirDiff] %s -> %s", source_label, target_label))
   if view == "tab" then
     vim.cmd(string.format("silent! tab sbuffer %d", buf))
   else
     vim.cmd(string.format("silent! split | buffer %d", buf))
   end
-  return result({ buffers = { buf }, windows = { vim.api.nvim_get_current_win() } })
+  local shown = { buffers = { buf }, windows = { vim.api.nvim_get_current_win() } }
+  swap.commit(shown)
+  return result(shown)
 end
 
 return M

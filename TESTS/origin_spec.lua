@@ -249,9 +249,7 @@ return function(H)
     reset()
   end
 
-  -- :DiffOrig twice in a row tracks both snapshots ---------------------------
-  -- Nothing dedupes here on purpose -- each invocation is its own diff -- but
-  -- :DiffClear still has to take all of it down in one go.
+  -- :DiffOrig twice in a row: the second takes the place of the first ---------
   do
     reset()
     local path = H.tmpdir() .. "twice.txt"
@@ -267,8 +265,9 @@ return function(H)
       "still in the working buffer after the first invocation"
     )
     notices(origin.run)
-    eq(scratch.active_count(), 2, "two invocations track two snapshots")
-    eq(scratch.cleanup_all(), 2, "one :DiffClear takes both down")
+    eq(scratch.active_count(), 1, "two invocations leave one snapshot")
+    eq(diffmode_window_count(), 2, "and one diff")
+    eq(scratch.cleanup_all(), 1, ":DiffClear takes it down")
     eq(diffmode_window_count(), 0, "and no diffmode is left anywhere")
   end
 

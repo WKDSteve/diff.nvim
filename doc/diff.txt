@@ -419,8 +419,8 @@ Examples: >
 <
 
                                                             *diff-one-per-tab*
-A second |:Diff| (or |:DiffBuffers|, |:DiffHistory|) in the same tab page
-closes the first: the windows and scratch buffers it opened, not the window it
+A second |:Diff| (or |:DiffBuffers|, |:DiffHistory|, |:DiffOrig|) in the same
+tab page closes the first: the windows and scratch buffers it opened, not the window it
 was started from. The first one stays when the second opens nothing (a wrong
 name, equal sides in view=inline, an output without a window). A diff in
 another tab page is not touched, and view=tab replaces nothing. If a pane of
@@ -429,7 +429,7 @@ the diff with them.
 
 In a pane of the first diff, `source=current` is not the pane but the file that
 diff was started from, and so are the left side of `base=` and the current
-buffer of |:DiffBuffers| and |:DiffHistory|. If no window shows the file any
+buffer of |:DiffBuffers|, |:DiffHistory| and |:DiffOrig|. If no window shows the file any
 more, it gets one of its own. Lines selected in a pane are lines of the pane.
 
 ------------------------------------------------------------------------------
@@ -455,7 +455,7 @@ the source is always the current buffer, so only `view=` and `output=` apply.
 
 Diff the current buffer against its last-saved version on disk — "what changed
 since the last save". The snapshot buffer is tracked and cleaned up by
-|:DiffClear|.
+|:DiffClear|. It takes the place of an open diff (|diff-one-per-tab|).
 
 ------------------------------------------------------------------------------
 5.5 :DiffExit                                                     *:DiffExit*

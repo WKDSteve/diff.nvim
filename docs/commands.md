@@ -222,8 +222,8 @@ view hands its paths over this way
 
 ### One diff per tab page
 
-A second `:Diff` (or `:DiffBuffers`, `:DiffHistory`) in the same tab page closes
-the first: the windows and scratch buffers it opened, not the window you
+A second `:Diff` (or `:DiffBuffers`, `:DiffHistory`, `:DiffOrig`) in the same tab
+page closes the first: the windows and scratch buffers it opened, not the window you
 started from. Neovim's diffmode would otherwise compare the panes of both.
 
 - The first diff stays open when the second one opens nothing: a wrong name, two
@@ -236,7 +236,7 @@ started from. Neovim's diffmode would otherwise compare the panes of both.
 - A pane in which you have opened another file since stays open.
 - In a pane of the first diff, `source=current` is not the pane but the file that
   diff was started from, and so are the left side of `base=` and the current
-  buffer of `:DiffBuffers` and `:DiffHistory`. If no window shows the file any
+  buffer of `:DiffBuffers`, `:DiffHistory` and `:DiffOrig`. If no window shows the file any
   more, it gets one of its own. Lines selected in a pane (`:'<,'>Diff`) are the
   lines of the pane.
 
@@ -257,7 +257,8 @@ current buffer, so only `view=` and `output=` apply.
 
 Diffs the current buffer against its last-saved version on disk — "what
 changed since the last save". The snapshot buffer is tracked and cleaned up by
-`:DiffClear`.
+`:DiffClear`. It takes the place of an open diff
+([One diff per tab page](#one-diff-per-tab-page)).
 
 ## `:DiffHistory [path] [view=…] [output=…]`
 

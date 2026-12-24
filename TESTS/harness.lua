@@ -78,4 +78,34 @@ function H.write_file(path, lines)
   vim.fn.writefile(lines, path)
 end
 
+--- What a git argv says, wherever its parts stand: lib.nvim.git may put settings of its own in front of the
+--- subcommand and options behind it.
+---@param argv string[]  With the binary in front.
+---@return { verb: string|nil, dir: string|nil, settings: string[], globals: string[], operands: string[] }
+---  `settings`: the values of `-c`; `globals`: the other options before the subcommand; `operands`: what
+---  follows it and is no option.
+function H.git_command(argv)
+  local cmd = { settings = {}, globals = {}, operands = {} }
+  local i = 2
+  while argv[i] and argv[i]:sub(1, 1) == "-" do
+    if argv[i] == "-C" then
+      i = i + 1
+      cmd.dir = argv[i]
+    elseif argv[i] == "-c" then
+      i = i + 1
+      cmd.settings[#cmd.settings + 1] = argv[i]
+    else
+      cmd.globals[#cmd.globals + 1] = argv[i]
+    end
+    i = i + 1
+  end
+  cmd.verb = argv[i]
+  for k = i + 1, #argv do
+    if argv[k]:sub(1, 1) ~= "-" then
+      cmd.operands[#cmd.operands + 1] = argv[k]
+    end
+  end
+  return cmd
+end
+
 return H

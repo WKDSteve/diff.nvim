@@ -153,12 +153,14 @@ return function(H)
 
       local argv = get().cmd
       eq(argv[1], "git", "argv[1] is the bare binary name")
-      eq(argv[2], "-c", "argv[2] is -c (a global option, before the subcommand)")
-      eq(argv[3], "core.quotePath=false", "core.quotePath is forced off")
-      eq(argv[4], "-C", "argv[4] is -C (no shell cd)")
-      eq(argv[5], H.canonical(root), "-C gets the normalized repo root")
-      eq(argv[6], "--literal-pathspecs", "the file name is no pattern")
-      eq(argv[7], "log", "argv[7] is the log subcommand")
+      local cmd = H.git_command(argv)
+      eq(cmd.verb, "log", "the subcommand is log")
+      ok(
+        vim.tbl_contains(cmd.settings, "core.quotePath=false"),
+        "core.quotePath is forced off (a global option, before the subcommand)"
+      )
+      eq(cmd.dir, H.canonical(root), "-C gets the normalized repo root (no shell cd)")
+      ok(vim.tbl_contains(cmd.globals, "--literal-pathspecs"), "the file name is no pattern")
       ok(vim.tbl_contains(argv, "--follow"), "--follow is passed (renames are tracked)")
       ok(vim.tbl_contains(argv, "--name-status"), "--name-status is passed (parse() needs it)")
       ok(vim.tbl_contains(argv, "--max-count=50"), "max_entries becomes --max-count")
@@ -515,7 +517,7 @@ return function(H)
       eq(#calls, 2, "unnamed buffer + anchor: resolved exactly two sides")
       for _, cmd in ipairs(calls) do
         eq(
-          cmd[3],
+          H.git_command(cmd).dir,
           H.canonical(right_root),
           "unnamed buffer + anchor: -C uses the anchor's root, not the (nonexistent) buffer name's"
         )
@@ -542,7 +544,7 @@ return function(H)
       eq(#calls, 2, "cross-repo buffer + anchor: resolved exactly two sides")
       for _, cmd in ipairs(calls) do
         eq(
-          cmd[3],
+          H.git_command(cmd).dir,
           H.canonical(right_root),
           "cross-repo buffer + anchor: -C uses the anchor's repo, not the current buffer's unrelated one"
         )
@@ -577,7 +579,11 @@ return function(H)
       ok(bufname:sub(-#rel) == rel, "no anchor: the buffer name still ends in the file's own path")
       local buf_root = bufname:sub(1, #bufname - #rel - 1)
       for _, cmd in ipairs(calls) do
-        eq(cmd[3], buf_root, "no anchor: falls back to source_bufnr's own name, as before")
+        eq(
+          H.git_command(cmd).dir,
+          buf_root,
+          "no anchor: falls back to source_bufnr's own name, as before"
+        )
       end
     end
 

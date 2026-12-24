@@ -112,9 +112,10 @@ return function(H)
     ok(call ~= nil, "resolve() spawned something")
     local argv = call.cmd
     eq(argv[1], "git", "argv[1] is the bare binary name, not a shell string")
-    eq(argv[2], "-C", "argv[2] is -C (git is run in the repo, never via cd)")
-    eq(argv[4], "show", "argv[4] is the show subcommand")
-    eq(#argv, 5, "argv has exactly five elements -- nothing is concatenated")
+    local cmd = H.git_command(argv)
+    eq(cmd.verb, "show", "the subcommand is show")
+    ok(cmd.dir ~= nil, "-C is passed (git is run in the repo, never via cd)")
+    eq(#cmd.operands, 1, "one operand -- nothing is concatenated")
     eq(call.opts.text, false, "spawned with text=false -- lib.nvim.git.show_async is byte-exact")
 
     -- The two path-bearing elements are the ones a separator mismatch would
@@ -122,14 +123,14 @@ return function(H)
     -- <rev>:<path> object, and a backslash there is a *filename character*,
     -- not a separator -- so it fails as "path does not exist in HEAD~2"
     -- rather than as anything a user could act on.
-    eq(argv[3]:find("\\", 1, true), nil, "the repo root passed to -C has no backslash")
-    eq(argv[5]:find("\\", 1, true), nil, "the <rev>:<path> object has no backslash")
+    eq(cmd.dir:find("\\", 1, true), nil, "the repo root passed to -C has no backslash")
+    eq(cmd.operands[1]:find("\\", 1, true), nil, "the <rev>:<path> object has no backslash")
     eq(
-      argv[5],
+      cmd.operands[1],
       "HEAD~2:./src/deep/file.lua",
       "object is <rev>:./<path-relative-to--C>, lib.nvim.git's own spelling"
     )
-    eq(argv[3], H.canonical(root), "-C gets the normalized repo root")
+    eq(cmd.dir, H.canonical(root), "-C gets the normalized repo root")
 
     eq(err, nil, "a clean exit reports no error")
     eq(table.concat(lines or {}, "|"), "alpha|beta", "stdout becomes the content lines")
@@ -148,9 +149,13 @@ return function(H)
     local git = fresh_git()
     await(git, "git:HEAD", spaced_root .. "/my dir/my file.lua")
 
-    local argv = get().cmd
-    eq(#argv, 5, "a path with spaces does not add argv elements")
-    eq(argv[5], "HEAD:./my dir/my file.lua", "spaces are passed through unquoted and unsplit")
+    local cmd = H.git_command(get().cmd)
+    eq(#cmd.operands, 1, "a path with spaces does not add argv elements")
+    eq(
+      cmd.operands[1],
+      "HEAD:./my dir/my file.lua",
+      "spaces are passed through unquoted and unsplit"
+    )
   end
 
   -- A revision name that itself contains a colon/slash ----------------------
@@ -161,7 +166,11 @@ return function(H)
     local get = stub_system({ code = 0, stdout = "y\n", stderr = "" })
     local git = fresh_git()
     await(git, "git:refs/heads/feature", file)
-    eq(get().cmd[5], "refs/heads/feature:./src/deep/file.lua", "a full refspec survives the strip")
+    eq(
+      H.git_command(get().cmd).operands[1],
+      "refs/heads/feature:./src/deep/file.lua",
+      "a full refspec survives the strip"
+    )
   end
 
   -- Windows: a backslash-spelled buffer name must reach the same argv -------
@@ -175,9 +184,13 @@ return function(H)
     local backslashed = file:gsub("/", "\\")
     local _, err = await(git, "git:HEAD", backslashed)
     eq(err, nil, "a backslash-spelled buffer name still resolves inside the repo")
-    local argv = get().cmd
-    eq(argv[5], "HEAD:./src/deep/file.lua", "backslash spelling yields the same <rev>:./<path>")
-    eq(argv[3], H.canonical(root), "backslash spelling yields the same repo root")
+    local cmd = H.git_command(get().cmd)
+    eq(
+      cmd.operands[1],
+      "HEAD:./src/deep/file.lua",
+      "backslash spelling yields the same <rev>:./<path>"
+    )
+    eq(cmd.dir, H.canonical(root), "backslash spelling yields the same repo root")
   end
 
   -- A `.git` *file* (worktree/submodule) is a repo root too ------------------
@@ -191,7 +204,7 @@ return function(H)
     local git = fresh_git()
     local _, err = await(git, "git:HEAD", wt .. "/a.lua")
     eq(err, nil, "a .git file (worktree/submodule) is accepted as a repo root")
-    eq(get().cmd[3], H.canonical(wt), "-C points at the worktree directory")
+    eq(H.git_command(get().cmd).dir, H.canonical(wt), "-C points at the worktree directory")
   end
 
   -- Failure branches around the spawn ----------------------------------------

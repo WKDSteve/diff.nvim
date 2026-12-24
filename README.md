@@ -59,6 +59,7 @@ each page answers.
 - [Around it](docs/around-it.md) — pickers.nvim, images.nvim and filetree.nvim ("Compare" on the nodes of its tree), and what changes when they're installed.
 - [Architecture](docs/architecture.md) — module layout and load order.
 - [Contributing](docs/CONTRIBUTING.md) — ground rules, project layout, and how to add a source.
+- [Glossary](docs/GLOSSARY.md) — the words this plugin uses, with references.
 - [Feedback](https://github.com/WKDSteve/diff.nvim/issues) — bugs, features, questions; broader discussion in [Discussions](https://github.com/WKDSteve/diff.nvim/discussions).
 
 `:help diff.nvim` is the same reference inside the editor.

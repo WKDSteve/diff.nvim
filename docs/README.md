@@ -30,6 +30,7 @@ is the short version of all of it.
 | [FEATURES.md](FEATURES.md) | Everything this plugin does, in one file — deliberately one file, because it is a small single-purpose plugin |
 | [around-it.md](around-it.md) | Which sibling plugins it detects at runtime, and what changes when they're installed |
 | [architecture.md](architecture.md) | Which module does what |
+| [GLOSSARY.md](GLOSSARY.md) | What the terms used here mean, with references |
 
 ## Here, but not prose
 

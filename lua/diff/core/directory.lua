@@ -70,7 +70,11 @@ local function list_files(dir, max_files)
   local pending = { "" }
   while #pending > 0 do
     local rel_dir = table.remove(pending)
-    local handle = vim.uv.fs_scandir(rel_dir == "" and abs or (abs .. "/" .. rel_dir))
+    local handle, scan_err = vim.uv.fs_scandir(rel_dir == "" and abs or (abs .. "/" .. rel_dir))
+    if not handle then
+      -- as an empty folder, everything in it would be listed as deleted or added
+      return nil, string.format("could not read %s: %s", abs .. "/" .. rel_dir, scan_err)
+    end
     while handle do
       local name, kind = vim.uv.fs_scandir_next(handle)
       if not name then
@@ -82,7 +86,7 @@ local function list_files(dir, max_files)
         local stat = vim.uv.fs_stat(abs .. "/" .. rel)
         kind = stat and stat.type == "file" and "file" or kind
       end
-      if kind == "directory" then
+      if kind == "directory" and not has_hidden_segment(rel) then
         pending[#pending + 1] = rel
       elseif kind == "file" and not has_hidden_segment(rel) then
         rel_paths[#rel_paths + 1] = rel

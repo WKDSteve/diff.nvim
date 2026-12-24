@@ -211,6 +211,26 @@ return function(H)
     eq(text:find("A  +1     -0      x y", 1, true) ~= nil, true, text)
   end)
 
+  case("a directory diff does not call files deleted that it cannot read", function()
+    write("g/1/s/x", "1\n")
+    write("g/2/s/x", "1\n")
+    write("g/2/.hidden/x", "1\n")
+    vim.uv.fs_chmod(base .. "/g/2/.hidden", 0)
+    vim.uv.fs_chmod(base .. "/g/2/s", 0)
+    local locked = vim.uv.fs_scandir(base .. "/g/2/s") == nil -- not so on Windows or for root
+    local result, err = run({ source = base .. "/g/1", target = base .. "/g/2", output = "file" })
+    vim.uv.fs_chmod(base .. "/g/2/s", 448)
+    if locked then
+      eq(result, nil)
+      eq(tostring(err):find("could not read", 1, true) ~= nil, true, err)
+    end
+    -- a hidden folder is not part of the diff, readable or not
+    result, err = run({ source = base .. "/g/1", target = base .. "/g/2", output = "file" })
+    vim.uv.fs_chmod(base .. "/g/2/.hidden", 448)
+    eq(err, nil)
+    eq(vim.fn.readfile(result.path)[3], "No differences found")
+  end)
+
   if #failed > 0 then
     error(table.concat(failed, "\n"), 0)
   end

@@ -636,6 +636,7 @@ function M.execute(opts, ctx, on_done)
           }
         )
         if inline_err then
+          swap.rollback()
           fail(inline_err)
           return
         end

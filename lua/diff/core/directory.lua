@@ -358,6 +358,7 @@ function M.run(source_dir, target_dir, source_label, target_label, output, cfg, 
   end
   if not win then
     scratch.discard(buf)
+    swap.rollback()
     local msg = "could not open a window for the directory diff"
     notify.error(msg)
     return nil, msg

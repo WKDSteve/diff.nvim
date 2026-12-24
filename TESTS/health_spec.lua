@@ -65,6 +65,7 @@ return function(H)
       r.text:find("declared tools (lib.nvim.deps)", 1, true) ~= nil,
       "the declared external tools get their own section"
     )
+    ok(r.text:find("images.nvim", 1, true) ~= nil, "images.nvim is reported")
     -- The composer's own route report is the last thing it does.
     ok(r.text:find("Diff", 1, true) ~= nil, "the command layer is asked to report too")
   end

@@ -133,6 +133,14 @@ function M.check()
     vim.health.info("gitsigns.nvim is not installed -- 'gh' notifies instead of previewing")
   end
 
+  if pcall(require, "images") then
+    vim.health.ok("images.nvim is available -- two image files are compared side by side")
+  else
+    vim.health.info(
+      "images.nvim is not installed -- comparing two image files only says so instead of showing them"
+    )
+  end
+
   -- The declared external tools (docs/install.json), reported out of the
   -- spec rather than listed a second time by hand. Silent when lib.nvim.deps
   -- is absent (an older lib.nvim) or this plugin ships no spec.

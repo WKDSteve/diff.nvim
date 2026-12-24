@@ -11,6 +11,7 @@ local fn = vim.fn
 local notify = require("diff.util.notify")
 local validate = require("diff.util.validate")
 local scratch = require("diff.core.scratch")
+local split = require("diff.util.split")
 local diffmode = require("diff.util.diffmode")
 local config = require("diff.config")
 
@@ -62,12 +63,13 @@ function M.run()
   local split_cmd = (orig_view == "split") and "split" or "vsplit"
 
   api.nvim_set_current_win(origin_win)
-  vim.cmd(string.format("silent! %s | buffer %d", split_cmd, snap))
-
-  local snap_win = api.nvim_get_current_win()
-  if validate.win_valid(snap_win) then
-    diffmode.set(snap_win, true)
+  local snap_win = split.open(split_cmd, snap)
+  if not snap_win then
+    scratch.discard(snap)
+    notify.error("could not open a window for the saved version")
+    return
   end
+  diffmode.set(snap_win, true)
   if validate.win_valid(origin_win) then
     api.nvim_set_current_win(origin_win)
     diffmode.set(origin_win, true)

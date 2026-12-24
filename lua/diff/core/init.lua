@@ -525,7 +525,7 @@ function M.execute(opts, ctx, on_done)
       local exit = require("diff.features.exit")
 
       if opts.view == "inline" or opts.view == "float" then
-        local buf, win = render.inline(
+        local buf, win, inline_err = render.inline(
           ctx.origin_win,
           src_lines,
           tgt_lines,
@@ -538,6 +538,10 @@ function M.execute(opts, ctx, on_done)
             word_diff = cfg.word_diff,
           }
         )
+        if inline_err then
+          fail(inline_err)
+          return
+        end
         if buf then
           exit.attach_buffer(buf)
         end

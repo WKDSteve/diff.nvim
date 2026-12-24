@@ -22,7 +22,7 @@ local M = {}
 --- The diff primitive, resolved once.
 ---
 --- `vim.text.diff` is the current name; `vim.diff` is deprecated but is the
---- only one that exists on the Neovim 0.9/0.10 the README still supports. The
+--- only one that exists on Neovim 0.9/0.10, older than the supported 0.11. The
 --- suppression below is for the fallback arm, not for the call sites.
 ---@diagnostic disable-next-line: deprecated
 local diff_fn = (vim.text and vim.text.diff) or vim.diff

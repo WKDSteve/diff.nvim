@@ -7,10 +7,10 @@ local M = {}
 function M.check()
   vim.health.start("diff")
 
-  if vim.fn.has("nvim-0.9") == 1 then
-    vim.health.ok("Neovim >= 0.9")
+  if vim.fn.has("nvim-0.11") == 1 then
+    vim.health.ok("Neovim >= 0.11")
   else
-    vim.health.warn("Neovim 0.9+ recommended", { "Upgrade Neovim to 0.9+" })
+    vim.health.warn("Neovim 0.11+ recommended", { "Upgrade Neovim to 0.11+" })
   end
 
   if pcall(require, "lib.nvim.bindings.usercmd.composer") then

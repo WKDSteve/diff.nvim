@@ -43,7 +43,7 @@ dependency.
 ==============================================================================
 2. REQUIREMENTS                                            *diff-requirements*
 
-  - Neovim 0.9 or later (0.10+ for `git:<rev>` and `http(s)://` sources/targets)
+  - Neovim 0.11 or later
   - lib.nvim (used for notifications)
   - Optional: a `git` executable on PATH for `git:<rev>` sources/targets
   - Optional: a `curl` executable on PATH for `http(s)://` sources/targets
@@ -638,7 +638,7 @@ those buffers are `bufhidden=wipe` and go away with their windows, and
 <
 
 Checks:
-  - Neovim >= 0.9
+  - Neovim >= 0.11
   - `vim.diff` available
   - `vim.ui.select` available
   - clipboard provider present

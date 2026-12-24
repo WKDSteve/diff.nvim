@@ -4,13 +4,15 @@
 
 return function(H)
   local eq, ok = H.eq, H.ok
-  if vim.fn.has("win32") == 1 or vim.fn.executable("git") == 0 then
+  if vim.fn.executable("git") == 0 then
+    print("n/a  git is not installed")
     return
   end
+  local windows = vim.fn.has("win32") == 1
   local git = require("diff.core.git")
   local history = require("diff.core.history")
 
-  local base = assert(vim.uv.fs_realpath(H.tmpdir()))
+  local base = vim.fs.normalize(assert(vim.uv.fs_realpath(H.tmpdir())))
   local repo = base .. "/repo"
 
   local function run_git(...)
@@ -32,7 +34,11 @@ return function(H)
     return got[1], got[2]
   end
 
-  local names = { "*.txt", "1.txt", "[1].txt", "$HOME.md", 'q"t.md', "b\\s.md" }
+  local names = { "1.txt", "[1].txt", "$HOME.md" }
+  if not windows then
+    -- no file can have these names on Windows
+    vim.list_extend(names, { "*.txt", 'q"t.md', "b\\s.md" })
+  end
   for _, name in ipairs(names) do
     H.write_file(repo .. "/sub/" .. name, { "one " .. name })
   end
@@ -61,10 +67,13 @@ return function(H)
     check(repo .. "/sub/" .. name, name)
   end
 
-  assert(vim.uv.fs_symlink(repo .. "/sub", base .. "/folder"))
-  assert(vim.uv.fs_symlink(repo .. "/sub/1.txt", base .. "/linked.txt"))
-  check(base .. "/folder/1.txt", "1.txt")
-  check(base .. "/linked.txt", "1.txt")
+  -- a link needs a privilege on Windows
+  if not windows then
+    assert(vim.uv.fs_symlink(repo .. "/sub", base .. "/folder"))
+    assert(vim.uv.fs_symlink(repo .. "/sub/1.txt", base .. "/linked.txt"))
+    check(base .. "/folder/1.txt", "1.txt")
+    check(base .. "/linked.txt", "1.txt")
+  end
 
   eq(
     history.parse('\1a\31a\31d\31n\31s\nR100\t"o\\tld.md"\t"\\303\\234.md"')[1].path,
@@ -87,6 +96,10 @@ return function(H)
   end)
   vim.system = real_system
   eq(killed, "git log failed", "a killed git is a failure")
+
+  if windows then
+    return
+  end
 
   -- directory diff: a linked file counts, a linked folder is not walked
   H.write_file(base .. "/a/plain.txt", { "same" })

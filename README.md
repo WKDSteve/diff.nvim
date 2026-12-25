@@ -77,7 +77,7 @@ MIT — see [LICENSE](LICENSE).
 
 **Uses**
 
-- [images.nvim](https://github.com/WKDSteve/images.nvim): The image compare of diff.nvim uses images.nvim (`features.image_compare`). ([picture](assets/graphs/pair/diff.nvim--images.nvim.png))
+- [images.nvim](https://github.com/WKDSteve/images.nvim): The image compare of diff.nvim uses images.nvim (`diff.image_compare`). ([picture](assets/graphs/pair/diff.nvim--images.nvim.png))
 - [pickers.nvim](https://github.com/WKDSteve/pickers.nvim): diff.nvim picks its target and its source through `lib.nvim.pick`, which pickers.nvim answers with its engine when it is installed. ([picture](assets/graphs/pair/diff.nvim--pickers.nvim.png))
 - [ui.nvim](https://github.com/WKDSteve/ui.nvim): diff.nvim asks for the file or the buffer to compare with `ui.kit.input` of ui.nvim. ([picture](assets/graphs/pair/diff.nvim--ui.nvim.png))
 - [lib.nvim](https://github.com/WKDSteve/lib.nvim): the shared base of the plugins.

@@ -271,7 +271,7 @@ function M.run(source_dir, target_dir, source_label, target_label, output, cfg, 
     return nil, err
   end
 
-  if cfg.stat_list and cfg.stat_list ~= "off" then
+  if output == "stat" and cfg.stat_list and cfg.stat_list ~= "off" then
     local items = {}
     for _, e in ipairs(entries) do
       local dir_for_path = (e.status == "D") and source_dir or target_dir

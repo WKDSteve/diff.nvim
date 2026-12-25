@@ -88,6 +88,29 @@ return function(H)
     vim.fn.setqflist({}, "r", { title = "", items = {} })
   end
 
+  -- stat_list belongs to output=stat alone: no other output touches a list.
+  do
+    local saved = vim.fn.getreg("+")
+    for _, output in ipairs({ "buffer", "prompt", "file", "clipboard" }) do
+      for _, kind in ipairs({ "qf", "loc" }) do
+        vim.cmd("silent! only")
+        vim.fn.setqflist({}, "r", { title = "", items = {} })
+        vim.fn.setloclist(0, {}, "r", { title = "", items = {} })
+        local win = vim.api.nvim_get_current_win()
+        local list_cfg = vim.tbl_extend("force", cfg, { stat_list = kind })
+        directory.run(source_dir, target_dir, "src", "tgt", output, list_cfg)
+        eq(#vim.fn.getqflist(), 0, output .. " with stat_list=" .. kind .. ": no quickfix entries")
+        eq(
+          #vim.fn.getloclist(win),
+          0,
+          output .. " with stat_list=" .. kind .. ": no loclist entries"
+        )
+      end
+    end
+    vim.fn.setreg("+", saved)
+    vim.cmd("silent! only")
+  end
+
   -- No differences: two identical trees produce an empty (not error) result.
   do
     local same_dir = H.tmpdir()

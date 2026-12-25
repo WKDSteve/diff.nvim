@@ -5,7 +5,7 @@ Full defaults:
 ```lua
 require("diff").setup({
   features = {
-    diff            = true,   -- register :Diff / :DiffClear
+    diff            = true,   -- register :Diff / :DiffClear / :DiffBuffers
     diff_origin     = true,   -- register :DiffOrig
     diff_exit       = true,   -- register :DiffExit + exit keymap
     diff_history    = true,   -- register :DiffHistory

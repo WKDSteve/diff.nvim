@@ -171,8 +171,8 @@ Fetches a URL's content via `curl` through `vim.system` (direct argv exec,
 never a shell string) and diffs it like any other source/target. Runs
 asynchronously — the editor stays responsive while the fetch is in
 flight — bounded by a libuv timer independent of `curl`'s own timeout.
-Non-2xx responses (`curl --fail`) are reported as errors rather than
-diffed as error-page content.
+Non-2xx responses (read from the status line) are reported as errors rather
+than diffed as error-page content.
 
 - **Module:** `lua/diff/core/url.lua`
 - **Config:** `opts.diff.url_timeout_ms` (default `10000`) and
@@ -266,8 +266,7 @@ The snapshot buffer is tracked and cleaned up by `:DiffClear`.
 ## `:DiffClear` — close every diff.nvim window
 
 Closes every scratch buffer `diff.nvim` created and disables diffmode in
-every window it touched, without disturbing windows/buffers it didn't
-open.
+every window, without closing windows or buffers it didn't open.
 
 - **Module:** `lua/diff/init.lua` (`M.clear`)
 - **Usercmds:** `:DiffClear` ([BINDINGS.md](BINDINGS.md#user-commands))
@@ -311,7 +310,7 @@ warning rather than bound to something that errors on first press.
   `SHORTCUTS`)
 - **Keymaps:** `keymaps.{diff,diff_head,diff_merge,diff_buffers,diff_orig,diff_history,diff_clear}`
   ([BINDINGS.md](BINDINGS.md#optional-shortcuts))
-- **Config:** `opts.keymaps` (default `{}`)
+- **Config:** `opts.keymaps` (default `{ enable = true }`, no shortcut set)
 - **Tests:** `TESTS/keymaps_spec.lua`
 
 Added 2026-08-24, closing the flag/option audit's entries about missing
@@ -329,8 +328,8 @@ Off by default — it changes buffer-local keymaps outside diff.nvim's own
 workflow, which could surprise a config that already binds its own key on
 native `:diffthis` buffers.
 
-- **Module:** `lua/diff/bindings/autocmds.lua` (`OptionSet diff` /
-  `diff_native_diffthis`), `lua/diff/features/native_diffthis.lua`
+- **Module:** `lua/diff/features/native_diffthis.lua` (`OptionSet diff` /
+  `diff_native_diffthis`)
 - **Autocmds:** `OptionSet diff` ([BINDINGS.md](BINDINGS.md#autocommands))
 - **Config:** `opts.exit.native_diffthis` (default `false`)
 
@@ -376,7 +375,8 @@ defaults, not fixed identifiers.
 - **Module:** `lua/diff/bindings/usrcmds.lua`
 - **Config:** `opts.commands.diff`, `opts.commands.diff_clear`,
   `opts.commands.diff_buffers`, `opts.commands.diff_orig`,
-  `opts.commands.diff_history`, `opts.commands.diff_exit`
+  `opts.commands.diff_history`, `opts.commands.diff_exit`,
+  `opts.commands.diff_profile`
 
 ## Statusline component
 

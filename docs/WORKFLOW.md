@@ -58,7 +58,8 @@ for `view=inline` or `output=stat` here is rejected up front with an
 error, since neither means anything once there are three sides instead of
 one unified diff. If you find yourself wanting a `stat`-style summary of a
 three-way, that's a sign to fall back to two separate two-way `:Diff`
-calls (`target= base=HEAD` and `target= base=MERGE_HEAD`) instead.
+calls (`target=git:HEAD output=stat` and `target=git:MERGE_HEAD output=stat`)
+instead.
 
 `base=` isn't limited to git revisions — mixing specifier types works:
 `base=git:HEAD~5` against `target=https://…` compares your own recent

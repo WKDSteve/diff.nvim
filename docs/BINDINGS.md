@@ -16,6 +16,7 @@ Every keymap, user command, and autocommand `diff.nvim` defines. Kept in sync wi
 | --- | --- | --- | --- | --- |
 | n | `<Esc><Esc>` | Exit diff mode | buffer | `exit.key` / `exit.scope` |
 | n | `q` / `<Esc>` | Close diff float | buffer (float windows only, `view=float`) | not configurable |
+| n | `gh` | Git hunk peek (gitsigns.nvim) | global, only if `gh` is unmapped | `features.gitsigns_peek` |
 
 `exit.key` takes a **list** as well as a single string, so a second key can
 coexist with the default instead of replacing it — useful when `<Esc><Esc>`
@@ -73,6 +74,7 @@ shortcuts, the `gh` hunk peek and the `<Esc><Esc>` exit key. The commands, inclu
 | `:DiffOrig` | — | Diff current buffer against its on-disk saved version | `features.diff_origin` |
 | `:DiffHistory` | `[path] [view=…] [output=…]` | List commits touching a file (picker) and diff one against its parent | `features.diff_history` |
 | `:DiffExit` | — | Leave diff mode (`diffoff!`) from anywhere | `features.diff_exit` |
+| `:DiffProfile` | `{name}` | Replace `'diffopt'` with a named profile | `features.diffopt_profile` |
 
 Note: the command name column shows the default; every command is renameable via `config.commands`. A new name has to be one Neovim accepts for a user command (a capital letter, then letters and digits); anything else is listed under `:checkhealth diff` and the default name stays.
 

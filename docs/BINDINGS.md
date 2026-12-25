@@ -26,6 +26,10 @@ collides with another plugin:
 exit = { key = { "<Esc><Esc>", "<C-c>" } },
 ```
 
+In a tree view (the own tree of filetree.nvim), `tree = { key = "<lhs>" }` (a key or a
+list of keys) also puts the "Compare" action on that key in the tree buffer. No key is
+bound by default.
+
 ### Optional shortcuts
 
 **None are bound by default** — diff.nvim imposes no mappings. Set any of

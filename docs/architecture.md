@@ -21,15 +21,18 @@ lua/diff/
     session.lua                One diff per tab page: the next :Diff takes the place of the open one
     render.lua                 Output renderers (buffer/prompt/file/clipboard/stat) + tab/float/three-way layouts + stat_list (qf/loc)
     directory.lua              Directory/recursive diff: source=/target= both real dirs -> per-file summary
+    history.lua                :DiffHistory: git log of a file, one revision against its parent
   features/
     origin.lua                :DiffOrig logic
     exit.lua                    :DiffExit logic + exit-behaviour config
     native_diffthis.lua           Opt-in exit-key mirroring onto native :diffthis buffers
     image_compare.lua             Side-by-side image files via images.nvim, instead of text-diffing raw bytes
+    gitsigns_peek.lua             The `gh` hunk preview
+    diffopt_profile/              The :DiffProfile bundles
   integrations/
     tree.lua                     "Compare" on nodes of a tree view: an action at lib.nvim.tree.registry
   bindings/
-    usrcmds.lua                 :Diff/:DiffClear/:DiffBuffers/:DiffOrig/:DiffExit registration + completion
+    usrcmds.lua                 User-command registration + completion
     keymaps.lua                  Exit-keymap wiring (global + buffer-local)
     autocmds.lua                  VimLeavePre cleanup
     init.lua                       Orchestrates the three above

@@ -109,6 +109,7 @@ return {
     title = "A typo in an argument or a setup() option is reported, nothing breaks and the default applies",
     docs = "docs/FEATURES.md",
   },
+  -- No sheet: run_buffers_spec and pick_specifier_spec cover the choice of the picker.
   {
     id = "diff.picker",
     title = "The picker for an omitted side is pickers.nvim's fuzzy engine when it is installed",
@@ -117,6 +118,7 @@ return {
     -- testing perf: choosing the picker engine starts no process; the sides it picks are measured by their own sheets.
     perf = "skip:no process -- only selects the picker engine (pickers.nvim or vim.ui.select)",
   },
+  -- No sheet: commands_config_spec covers it.
   {
     id = "diff.rename",
     title = "Every command can be renamed through commands.*",

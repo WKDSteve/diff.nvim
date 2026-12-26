@@ -280,8 +280,8 @@ The target/source picker (shown when `target=`/`source=` is omitted or set to
      (telescope-ui-select, dressing.nvim, …) when one is installed.
 
 Detection is soft: if pickers.nvim isn't installed, or has no picker engine
-available, diff.nvim silently falls back to the kit choosers, which need
-ui.nvim.
+available, diff.nvim silently falls back to the kit choosers of ui.nvim;
+without ui.nvim it asks with |vim.ui.select| and |vim.ui.input|.
 Cancelling the picker (<Esc>) shows "Diff cancelled", with pickers.nvim as
 with the other two.
 

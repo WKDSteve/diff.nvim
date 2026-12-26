@@ -36,15 +36,6 @@ function M.check()
     )
   end
 
-  -- `vim.ui.select` is part of Neovim; what differs is who draws the chooser.
-  if pcall(require, "ui.kit") then
-    vim.health.ok("ui.kit available (chooser and prompts of :Diff without target=)")
-  else
-    vim.health.info(
-      "ui.nvim not found — :Diff without target= asks with vim.ui.select / vim.ui.input"
-    )
-  end
-
   if vim.fn.has("clipboard") == 1 then
     vim.health.ok("clipboard provider present (target=clipboard / output=clipboard)")
   else
@@ -82,14 +73,27 @@ function M.check()
     )
   end
 
+  -- Who draws the chooser and who asks for a file path or buffer number.
+  local has_kit = pcall(require, "ui.kit")
   if type(require("diff.core.pickers_bridge").resolve()) == "function" then
     vim.health.ok(
       "lib.nvim.pick provider found (e.g. pickers.nvim) — used for the target/source picker"
     )
-  else
+  elseif has_kit then
     vim.health.ok(
       "no lib.nvim.pick provider (pickers.nvim registers one) — using ui.kit for the target/source picker"
         .. " (a vim.ui.select override is still honored)"
+    )
+  else
+    vim.health.info(
+      "no lib.nvim.pick provider and no ui.nvim — the target/source picker uses vim.ui.select"
+    )
+  end
+  if has_kit then
+    vim.health.ok("ui.kit available (chooser and prompts of :Diff without target=)")
+  else
+    vim.health.info(
+      "ui.nvim not found — file paths and buffer numbers are asked with vim.ui.input"
     )
   end
 

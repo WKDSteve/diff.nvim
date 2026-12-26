@@ -184,7 +184,9 @@ The target/source picker (shown when `target=`/`source=` is omitted or set to
    one is installed.
 
 Detection is soft: if pickers.nvim isn't installed, or has no picker engine
-available, diff.nvim silently falls back to the kit choosers — nothing errors.
+available, diff.nvim silently falls back to the kit choosers. Without ui.nvim it
+asks with `vim.ui.select` and `vim.ui.input`, the file path and buffer number
+prompts included.
 Step 2 goes through `lib.nvim.pick`, which reports a cancel (e.g. `<Esc>`) like
 `vim.ui.select`, so the usual "Diff cancelled" message shows.
 

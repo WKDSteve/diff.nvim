@@ -24,8 +24,8 @@ require("diff").setup({})
 - **Sources and outputs are orthogonal.** A source resolves to lines; an output
   consumes hunks. Neither knows about the other, and any new source works with
   every existing output for free. A change that couples them is the wrong shape.
-- External tools are optional and detected, never assumed. `curl` for URLs and
-  `git` for revisions are declared in [`install.json`](install.json); a missing
+- External tools are optional and detected, never assumed: `curl` for URLs
+  (declared in [`install.json`](install.json)) and `git` for revisions. A missing
   one degrades that source, not the plugin.
 - Notifications go through `lib.nvim`, not `vim.notify` directly.
 - Descriptive commit messages.
@@ -34,10 +34,11 @@ require("diff").setup({})
 
 | Path | Contains |
 | --- | --- |
-| `lua/diff/core/` | Resolution of a source to lines, and `vim.diff` invocation |
-| `lua/diff/features/` | The outputs: side-by-side, inline, prompt, file, clipboard, stat, directory, three-way |
-| `lua/diff/bindings/` | The `:Diff` argument grammar, completion, and the companion commands |
-| `lua/diff/config/` | Defaults, `setup()` validation, exit-key scope |
+| `lua/diff/core/` | The `key=value` grammar, resolution of a source to lines, `vim.diff` and the outputs (`render.lua`, `directory.lua`), `:DiffHistory` |
+| `lua/diff/features/` | `:DiffOrig`, exit, image compare, the gitsigns peek, diffopt profiles |
+| `lua/diff/bindings/` | Commands, completion, keymaps and autocommands |
+| `lua/diff/integrations/` | "Compare" in a tree view |
+| `lua/diff/config/` | Defaults, `setup()` validation |
 | `lua/diff/util/` | Shared helpers |
 | `lua/diff/health.lua` | `:checkhealth diff` |
 | `docs/` | Everything the README links to |
@@ -45,18 +46,19 @@ require("diff").setup({})
 
 ## Adding a source
 
-1. Implement the resolver under `lua/diff/core/`: it takes the argument string
-   and returns lines plus a display name, or an error. Asynchronous resolvers
-   (URLs) return through a callback; keep the synchronous path synchronous.
-2. Teach the `target=` / `source=` / `base=` grammar in `lua/diff/bindings/` to
-   recognise it, and add it to the completion.
+1. Implement the resolver under `lua/diff/core/`: it takes the specifier
+   and returns lines, or an error. Asynchronous resolvers (URLs, git) return
+   through a callback; keep the synchronous path synchronous.
+2. Recognise the specifier in `core/init.lua` (`resolve_side_async`, and
+   `pin_paths` so it is not taken for a relative path), and add it to the
+   completion values in `lua/diff/bindings/usrcmds.lua`.
 3. If it needs an external tool, declare it in [`install.json`](install.json) and
    report on it in `health.lua`.
 4. Add a spec under `TESTS/`, including the case where the source cannot be
    resolved.
 5. Document it in [`commands.md`](commands.md) and [`FEATURES.md`](FEATURES.md).
 
-You should not have to touch anything under `features/` — if you do, the source
+You should not have to touch `core/render.lua` — if you do, the source
 and the output have become coupled and the design has drifted.
 
 ## Tests

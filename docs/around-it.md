@@ -8,8 +8,9 @@ set up, it answers `lib.nvim.pick`, and diff.nvim uses its fuzzy picker
 (telescope.nvim/fzf-lua/snacks.nvim, whichever pickers.nvim resolved) for the
 target and source pickers instead of the `ui.kit` chooser of ui.nvim. No
 configuration needed; set `select_fn` for a different picker, or
-`use_pickers_nvim = false` to always use the `ui.kit` chooser (which still
-defers to a real `vim.ui.select` override). See
+`use_pickers_nvim = false` to always use the `ui.kit` choosers (of which only
+the `:DiffBuffers`/`:DiffHistory` list defers to a real `vim.ui.select`
+override). See
 [Configuration › Picker resolution](configuration.md#picker-resolution).
 
 [**images.nvim**](https://github.com/WKDSteve/images.nvim) — makes

@@ -138,7 +138,8 @@ which replaces `'diffopt'` wholesale with one of four named bundles rather
 than accumulating `diffopt+=`/`diffopt-=` calls, so switching is
 deterministic:
 
-- `minimal` — fast, least context, for everyday review.
+- `minimal` — histogram algorithm, whitespace ignored, Neovim's default
+  context, for everyday review.
 - `context` — reduced context, `patience` algorithm, focused reviews.
 - `review` — moderate context, the default a host might reach for.
 - `strict` — full detail, `myers` algorithm, nothing ignored.
@@ -176,12 +177,14 @@ The target/source picker (shown when `target=`/`source=` is omitted or set to
    and `use_pickers_nvim` isn't `false` — its fuzzy engine (telescope.nvim,
    fzf-lua, or snacks.nvim, whichever pickers.nvim already resolved) is used
    automatically. No configuration needed on diff.nvim's side.
-3. `ui.kit`'s own chooser — the always-available fallback. It still
-   defers to a real `vim.ui.select` override (telescope-ui-select, dressing.nvim,
-   …) when one is installed.
+3. `ui.kit` of ui.nvim. The source/target/base pickers of `:Diff` are a choice
+   dialog (`ui.kit.confirm`), which does not consult a `vim.ui.select`
+   override. The lists of `:DiffBuffers` and `:DiffHistory` (`ui.kit.select`)
+   do defer to a real override (telescope-ui-select, dressing.nvim, …) when
+   one is installed.
 
 Detection is soft: if pickers.nvim isn't installed, or has no picker engine
-available, diff.nvim silently falls back to the kit chooser — nothing errors.
+available, diff.nvim silently falls back to the kit choosers — nothing errors.
 Step 2 goes through `lib.nvim.pick`, which reports a cancel (e.g. `<Esc>`) like
 `vim.ui.select`, so the usual "Diff cancelled" message shows.
 
@@ -192,7 +195,8 @@ because Neovim had to wait for a possible second key everywhere. diff.nvim
 fixes this:
 
 - `scope = "buffer"` (default) — the exit key is bound **buffer-locally**,
-  only on buffers `diff.nvim` itself puts into diffmode. No global delay.
+  only on the scratch buffers `diff.nvim` creates (not on your own buffer on
+  the left side). No global delay.
 - `scope = "global"` — legacy behaviour (global normal-mode mapping).
 - `scope = false` — no keymap at all; `:DiffExit` only.
 
@@ -202,8 +206,8 @@ them out of the box — no extra wiring needed.
 
 ### Native `:diffthis`
 
-By default the buffer-local exit key is only attached to buffers `diff.nvim`
-itself puts into diffmode — a plain `:diffthis` on some other buffer (outside
+By default the buffer-local exit key is only attached to the scratch buffers
+`diff.nvim` creates — a plain `:diffthis` on some other buffer (outside
 diff.nvim's workflow) won't have it. Set `exit.native_diffthis = true`
 (requires `scope = "buffer"`) to mirror the key onto *any* buffer that enters
 or leaves diffmode, native `:diffthis`/`:diffoff!` included, via an `OptionSet`

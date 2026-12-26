@@ -130,8 +130,9 @@ editable buffer as the left-hand side. It belongs to the caller, and closing
 everything in `windows` must not close the window they were working in.
 
 Both lists can be empty on success: `output=prompt`/`clipboard`/`stat` create
-nothing, and two sides that turn out to be identical produce a result with
-nothing in it rather than an error. Check `#result.windows`, not `result`, to
+nothing, and two sides that turn out to be identical produce, in
+`view=inline`/`float`, a result with nothing in it rather than an error (the
+side-by-side views open anyway). Check `#result.windows`, not `result`, to
 decide whether anything is on screen.
 
 "Nothing to show" and "it could not be produced" are kept apart, because they

@@ -56,7 +56,11 @@ return function(H)
         or r.text:find("vim.diff is available", 1, true) ~= nil,
       "the diff primitive is reported under whichever name this Neovim has"
     )
-    ok(r.text:find("vim.ui.select is available", 1, true) ~= nil, "vim.ui.select is reported")
+    ok(
+      r.text:find("ui.kit available (chooser", 1, true) ~= nil
+        or r.text:find("ui.nvim not found", 1, true) ~= nil,
+      "who draws the chooser is reported"
+    )
     ok(
       r.text:find("plugin loaded (vim.g.loaded_diff = 1)", 1, true) ~= nil,
       "a set loaded guard is reported as loaded"
@@ -99,20 +103,6 @@ return function(H)
     ok(
       r.text:find("error: no diff primitive", 1, true) ~= nil,
       "a missing diff primitive is an error, not a warning -- most outputs stop working"
-    )
-  end
-
-  -- No vim.ui.select ----------------------------------------------------------
-  do
-    local saved_select = vim.ui.select
-    -- Test double over a typed surface; restored right after the case.
-    ---@diagnostic disable-next-line: assign-type-mismatch
-    vim.ui.select = nil
-    local r = record()
-    vim.ui.select = saved_select
-    ok(
-      r.text:find("vim.ui.select unavailable", 1, true) ~= nil,
-      "a missing vim.ui.select is a warning about the interactive picker"
     )
   end
 

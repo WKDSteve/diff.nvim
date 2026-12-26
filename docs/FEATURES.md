@@ -48,7 +48,7 @@ Five ways to receive the computed diff: `buffer` (interactive split/tab,
 the default, native diffmode), `prompt` (unified diff echoed to the
 message area), `file` (unified diff written to a temp file), `clipboard`
 (unified diff copied to `+`), or `stat` (just `+N -M, K hunks` as a
-notification, no window opened at all).
+notification, no window opened unless `opts.diff.stat_list` is set).
 
 `output=stat` can also push each hunk into the quickfix or location list
 (`opts.diff.stat_list`, `"off"` by default) instead of only ever showing the
@@ -336,8 +336,8 @@ native `:diffthis` buffers.
 
 ## Picker resolution (pickers.nvim auto-detect)
 
-The target/source/base picker (shown when a specifier is omitted or set to
-`ask`) resolves in order: an explicit `select_fn` override, then
+The target/source/base picker (shown when `target=` is omitted or a side is
+set to `ask`) resolves in order: an explicit `select_fn` override, then
 [pickers.nvim](https://github.com/WKDSteve/pickers.nvim) if set up
 and `use_pickers_nvim` isn't `false` (its fuzzy engine — telescope.nvim,
 fzf-lua, or snacks.nvim, whichever pickers.nvim resolved — used

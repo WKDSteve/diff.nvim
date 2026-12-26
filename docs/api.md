@@ -168,7 +168,7 @@ A later run that opens a diff in the same tab page closes these windows
 | `view=vsplit` / `split`, `source=current` | the target side | the one window opened |
 | `view=vsplit` / `split`, explicit `source=` | both sides | both windows |
 | `view=tab` | the target side, plus the source side when materialized | both windows in the new tab |
-| `base=…` (three-way) | base + target | the two windows opened |
+| `base=…` (three-way) | base + target | the two windows opened; with `view=tab` all three, the local side included |
 | directory diff, `output=buffer` | the summary buffer | its window |
 | two image files | — | — (images.nvim owns what it opened) |
 

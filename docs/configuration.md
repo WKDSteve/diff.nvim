@@ -103,8 +103,8 @@ instead of silently falling through to that meaningless text diff. Set to
 `false` to restore the old behavior unconditionally.
 
 `diff.stat_list` (default `"off"`): `output=stat` can push each hunk into
-the quickfix (`"qf"`) or location (`"loc"`) list instead of only ever
-reporting the latest diff as a notification. `diff.stat_list_mode`
+the quickfix (`"qf"`) or location (`"loc"`) list, which is then opened,
+instead of only ever reporting the latest diff as a notification. `diff.stat_list_mode`
 (default `"add"`) accumulates entries across separate `:Diff` invocations,
 so hunks from several diffs end up navigable in one list; `"replace"` resets
 the list to just the latest diff each time. Entries carry a real
@@ -145,7 +145,8 @@ deterministic:
 - `strict` — full detail, `myers` algorithm, nothing ignored.
 
 `diff.diffopt_profile` (default `nil`) applies one of these once, at
-`setup()` — leave it unset to keep diff.nvim's original behaviour of never
+`setup()`, and only while `features.diffopt_profile` is on — leave it unset
+to keep diff.nvim's original behaviour of never
 touching `'diffopt'` at all. The Lua API is
 `require("diff.features.diffopt_profile")`: `names()`, `get(name)`,
 `set(name)`, `current()` (which profile `'diffopt'` currently matches, or
@@ -168,7 +169,7 @@ set `features.gitsigns_peek = false` to silence the warning.
 
 ## Picker resolution
 
-The target/source picker (shown when `target=`/`source=` is omitted or set to
+The target/source picker (shown when `target=` is omitted, or a side is set to
 `ask`) resolves in this order:
 
 1. `select_fn`, if set — an explicit override always wins.

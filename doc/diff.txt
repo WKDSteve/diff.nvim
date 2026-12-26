@@ -195,13 +195,14 @@ diff.url_max_bytes ~
   Default: `10485760` (10 MiB).
 
 diff.diffopt_profile ~
-  Profile applied to 'diffopt' once, at setup(), see |:DiffProfile|. Unset,
-  'diffopt' is not touched. Default: `nil`.
+  Profile applied to 'diffopt' once, at setup(), see |:DiffProfile|; only
+  while `features.diffopt_profile` is on. Unset, 'diffopt' is not touched.
+  Default: `nil`.
 
 diff.stat_list / diff.stat_list_mode ~
   `"qf"` or `"loc"` also pushes the hunks of `output=stat` into the quickfix
-  or location list. `"add"` accumulates across runs, `"replace"` keeps the
-  latest diff only. Default: `"off"` / `"add"`.
+  or location list and opens it. `"add"` accumulates across runs, `"replace"`
+  keeps the latest diff only. Default: `"off"` / `"add"`.
 
 diff.directory_max_files ~
   Files walked per side of a directory diff before it is refused.
@@ -266,7 +267,7 @@ validation issue.
 ------------------------------------------------------------------------------
 4.1 Picker resolution                                *diff-picker-resolution*
 
-The target/source picker (shown when `target=`/`source=` is omitted or set to
+The target/source picker (shown when `target=` is omitted, or a side is set to
 `ask`) resolves in this order:
 
   1. `select_fn`, if set — an explicit override always wins.
@@ -438,7 +439,8 @@ output= ~
     prompt      Unified diff echoed to the message area
     file        Unified diff written to a temp file
     clipboard   Unified diff copied to the clipboard register (+)
-    stat        Report `+N -M, K hunks` as a notification only (no window)
+    stat        Report `+N -M, K hunks` as a notification only (no window,
+                unless `diff.stat_list` is set)
 
 URL sources ~                                             *diff-url-sources*
   `target=http(s)://…` / `source=http(s)://…` fetch content asynchronously
@@ -731,16 +733,16 @@ Checks:
   - Neovim >= 0.11
   - lib.nvim command layer
   - `vim.diff` available
-  - `vim.ui.select` available
   - clipboard provider present
   - git + `vim.system` available (for `git:<rev>` sources/targets)
   - curl + `vim.system` available (for `http(s)://` sources/targets)
   - a `lib.nvim.pick` provider such as pickers.nvim (informational — falls back
-    to ui.kit)
+    to ui.kit, without ui.nvim to `vim.ui.select`) and ui.kit itself
   - plugin loaded (guard flag set)
   - unknown or invalid `setup()` options
   - the diffopt profiles and which one 'diffopt' matches
   - images.nvim and, for `gh`, gitsigns.nvim
+  - the declared external tools (`curl`, via lib.nvim.deps)
 
 ==============================================================================
 9. ARCHITECTURE                                            *diff-architecture*
@@ -755,6 +757,8 @@ Checks:
     util/
       notify.lua              "[diff] " prefixed vim.notify wrapper
       validate.lua            Pure validation helpers
+      split.lua               Opens a split that really shows the buffer
+      diffmode.lua            Switches 'diff' on a window (lib.nvim.diffmode)
     core/
       init.lua                Orchestration: run(), run_buffers(), execute(), picker
       resolve.lua             Specifier → lines, argument parsing

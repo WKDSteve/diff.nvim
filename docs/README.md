@@ -18,7 +18,7 @@ is the short version of all of it.
 | --- | --- |
 | [commands.md](commands.md) | `:[range]Diff` argument by argument — `target=`, `source=`, `base=`, `view=`, `output=` — and what each combination opens |
 | [three-way-diff.md](three-way-diff.md) | What `base=` adds: a third side, in a native three-window diff, and when that is the one you want |
-| [url-sources.md](url-sources.md) | Diffing against an `http(s)` URL — what is fetched, and what the content type decides |
+| [url-sources.md](url-sources.md) | Diffing against an `http(s)` URL — what is fetched, and which responses count as errors |
 | [BINDINGS.md](BINDINGS.md) | Every keymap, user command and autocommand this plugin registers |
 | [api.md](api.md) | Every Lua function a config or another plugin can call |
 | [WORKFLOW.md](WORKFLOW.md) | The different question: not what each argument does, but which shape of `:Diff` answers which everyday question |

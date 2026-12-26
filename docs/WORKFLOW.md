@@ -75,8 +75,9 @@ text (`ft=diff`, with word-level `DiffText` highlighting on changed spans
 when `diff.word_diff` is on) — better for *reading* a diff you don't plan
 to interact with, especially `output=clipboard`/`output=file`'s natural
 companion when you just want to glance at what's about to be copied or
-written before committing to it. `view=float` additionally never disturbs
-the current window layout — reach for it specifically when checking
+written before committing to it. `view=float` additionally leaves the current
+window layout alone (except that, like any view, it takes the place of a diff
+already open in the tab page) — reach for it specifically when checking
 something mid-edit and closing with `q`/`<Esc>` should leave everything
 exactly as it was.
 

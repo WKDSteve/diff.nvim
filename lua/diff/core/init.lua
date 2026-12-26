@@ -748,6 +748,12 @@ end
 ---Prompt for a file path and hand it back (nil on empty/cancel).
 ---@param callback fun(spec: string|nil): nil
 local function prompt_file(callback)
+  if not pcall(require, "ui.kit") then
+    vim.ui.input({ prompt = "File path: ", completion = "file" }, function(path)
+      callback(path ~= "" and path or nil)
+    end)
+    return
+  end
   require("ui.kit").input({
     title = "File path: ",
     completion = "file",
@@ -764,17 +770,29 @@ end
 ---Prompt for a buffer number and hand it back (nil on invalid/cancel).
 ---@param callback fun(spec: string|nil): nil
 local function prompt_buffer(callback)
+  local function submit(raw)
+    local n = tonumber(raw)
+    if n then
+      callback(tostring(n))
+    else
+      notify.warn("Invalid buffer number")
+      callback(nil)
+    end
+  end
+  if not pcall(require, "ui.kit") then
+    vim.ui.input({ prompt = "Buffer number: " }, function(raw)
+      -- nil is a cancelled prompt, not a wrong number
+      if raw == nil then
+        callback(nil)
+      else
+        submit(raw)
+      end
+    end)
+    return
+  end
   require("ui.kit").input({
     title = "Buffer number: ",
-    on_submit = function(raw)
-      local n = tonumber(raw)
-      if n then
-        callback(tostring(n))
-      else
-        notify.warn("Invalid buffer number")
-        callback(nil)
-      end
-    end,
+    on_submit = submit,
     on_cancel = function()
       callback(nil)
     end,
@@ -810,6 +828,10 @@ end
 ---@param opts table  # { prompt?, format_item? }
 ---@param on_choice fun(choice: string|nil, idx: integer|nil): nil
 local function kit_select_select(items, opts, on_choice)
+  if not pcall(require, "ui.kit") then
+    vim.ui.select(items, opts, on_choice)
+    return
+  end
   require("ui.kit").select({
     items = items,
     title = opts and opts.prompt,
@@ -845,6 +867,10 @@ end
 ---@param opts table  # { prompt? }
 ---@param on_choice fun(choice: string|nil, idx: integer|nil): nil
 local function kit_confirm_select(items, opts, on_choice)
+  if not pcall(require, "ui.kit.confirm") then
+    vim.ui.select(items, opts, on_choice)
+    return
+  end
   require("ui.kit.confirm").open({
     question = (opts and opts.prompt) or "Select",
     choices = items,

@@ -36,10 +36,13 @@ function M.check()
     )
   end
 
-  if type(vim.ui) == "table" and type(vim.ui.select) == "function" then
-    vim.health.ok("vim.ui.select is available (interactive target picker)")
+  -- `vim.ui.select` is part of Neovim; what differs is who draws the chooser.
+  if pcall(require, "ui.kit") then
+    vim.health.ok("ui.kit available (chooser and prompts of :Diff without target=)")
   else
-    vim.health.warn("vim.ui.select unavailable — :Diff without target= will not work")
+    vim.health.info(
+      "ui.nvim not found — :Diff without target= asks with vim.ui.select / vim.ui.input"
+    )
   end
 
   if vim.fn.has("clipboard") == 1 then

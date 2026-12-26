@@ -23,7 +23,7 @@ only — the target is always taken in full.
 | `ask` | Force the interactive picker (same as omitting `target=`) |
 | `git:{rev}` | The current file at a git revision (see below) |
 | `http(s)://{url}` | Content fetched from a URL, async (see below) |
-| `{path}` | A file (tab-completed). A relative path is meant in the directory `:Diff` was given in, whatever window is entered while a picker is open |
+| `{path}` | A file. A relative path is meant in the directory `:Diff` was given in, whatever window is entered while a picker is open |
 | `{number}` | An already-open buffer number |
 
 When `target=` is omitted, an interactive picker is shown.
@@ -314,7 +314,7 @@ Not a command but worth listing here: with `features.gitsigns_peek` on
 :Diff view=<Tab>       → view=vsplit  view=split  view=tab  view=inline  view=float
 :Diff output=<Tab>     → output=buffer  output=prompt  output=file  output=clipboard  output=stat
 :Diff source=<Tab>     → source=current  source=clipboard  source=ask  source=git:HEAD
-:Diff target=<Tab>     → target=clipboard  target=ask  target=git:HEAD  (+ file paths)
-:Diff base=<Tab>       → base=clipboard  base=ask  base=git:HEAD  (+ file paths)
+:Diff target=<Tab>     → target=clipboard  target=ask  target=git:HEAD
+:Diff base=<Tab>       → base=clipboard  base=ask  base=git:HEAD
 :DiffHistory <Tab>     → a file path, then view=  output=
 ```

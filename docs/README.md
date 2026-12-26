@@ -34,8 +34,8 @@ is the short version of all of it.
 
 ## Here, but not prose
 
-**`install.json`** declares the external tools this plugin can use,
-machine-readably, for `:Lib deps show diff.nvim`.
+**`install.json`** declares the external tool `curl`, machine-readably, for
+`:Lib deps show diff.nvim`.
 
 ## Working on it
 

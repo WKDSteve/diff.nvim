@@ -3,14 +3,16 @@
 ## Requirements
 
 - Neovim 0.11+
-- [lib.nvim](https://github.com/WKDSteve/lib.nvim) — the `:Diff`/`:DiffClear`/`:DiffBuffers`/`:DiffOrig`/`:DiffHistory`/`:DiffExit` command layer (`lib.nvim.bindings.usercmd.composer`), plus notifications
+- [lib.nvim](https://github.com/WKDSteve/lib.nvim) — the `:Diff`/`:DiffClear`/`:DiffBuffers`/`:DiffOrig`/`:DiffHistory`/`:DiffExit`/`:DiffProfile` command layer (`lib.nvim.bindings.usercmd.composer`), plus notifications
 - Optional: a `git` executable on `PATH` for `git:<rev>` sources/targets
 - Optional: a `curl` executable on `PATH` for `http(s)://` sources/targets — see [URL sources](url-sources.md)
 - Optional: [pickers.nvim](https://github.com/WKDSteve/pickers.nvim) — a fuzzy target/source picker instead of the `ui.kit` chooser (see [Around it](around-it.md))
 - Optional: [ui.nvim](https://github.com/WKDSteve/ui.nvim) — `ui.kit` backs the target/source picker (when pickers.nvim is absent) and the file-path/buffer-number prompts; the rest of the plugin loads without it, but those specific actions need it to work
 - Optional: [images.nvim](https://github.com/WKDSteve/images.nvim) — when both `source`/`target` are raster-image files, `:Diff` shows them side by side through it instead of text-diffing raw bytes (`diff.image_compare`, default on; see [Configuration](configuration.md))
 
-`:Lib deps show diff.nvim` reports what of the above is missing;
+`:Lib deps show diff.nvim` reports whether `curl` is there (the one tool
+[install.json](install.json) declares; `git` and the optional plugins are
+listed by `:checkhealth diff` or above only);
 `:Lib deps install diff.nvim` offers to install it, asking first — see
 [install.json](install.json) and
 [lib.nvim.deps](https://github.com/WKDSteve/lib.nvim/blob/main/lua/lib/nvim/deps/README.md).

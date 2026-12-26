@@ -1,7 +1,7 @@
 # Features
 
 Everything `diff.nvim` does, in one file — a small, single-purpose plugin
-(one core command plus three thin wrappers around it), so a theme split
+(one core command plus a few companion commands), so a theme split
 would only add navigation for its own sake. See
 [`docs/FEATURES_FORMAT.md`](https://github.com/WKDSteve/docmap.nvim/blob/main/docs/FEATURES_FORMAT.md)
 (in `docmap.nvim`) for the format this file follows.
@@ -28,8 +28,8 @@ Compares a **source** (left, default: the current buffer) against a
 **target** (right) using `vim.diff` (libvim) — no shell commands, no
 external diff binary. Both sides accept the same specifier grammar:
 `clipboard`, `ask` (force the interactive picker), `git:{rev}` (the current
-file at a git revision), `http(s)://{url}` (async fetch), a file path
-(tab-completed), or an already-open buffer number. Omitting `target=`
+file at a git revision), `http(s)://{url}` (async fetch), a file path,
+or an already-open buffer number. Omitting `target=`
 shows an interactive picker. A visual-selection range restricts `source=
 current` to just the selected lines; the target side is always taken in
 full.
@@ -276,7 +276,7 @@ every window, without closing windows or buffers it didn't open.
 
 Leaves diff mode (`diffoff!`) from anywhere. The default exit keymap
 (`<Esc><Esc>`) is bound **buffer-locally** by default (`exit.scope =
-"buffer"`) — only on buffers `diff.nvim` itself put into diffmode — so a
+"buffer"`) — only on the scratch buffers `diff.nvim` creates — so a
 plain `<Esc>` elsewhere in the editor isn't delayed waiting for a possible
 second key, unlike the legacy global-mapping behavior (`exit.scope =
 "global"`). `exit.scope = false` disables the keymap entirely; `:DiffExit`
@@ -294,8 +294,9 @@ always works regardless of scope.
 ## Optional keymap shortcuts
 
 Fixed-invocation shortcuts for the invocations long enough to be worth a key:
-`:Diff target=git:HEAD` and the merge-conflict form
-(`base=git:HEAD target=git:MERGE_HEAD`), plus the four standalone commands.
+bare `:Diff`, `:Diff target=git:HEAD` and the merge-conflict form
+(`base=git:HEAD target=git:MERGE_HEAD`), plus four companion commands
+(`:DiffBuffers`, `:DiffOrig`, `:DiffHistory`, `:DiffClear`).
 
 **Nothing is bound by default.** diff.nvim deliberately imposes no leader
 mappings, and that has not changed — the shortcuts exist so you don't have to
@@ -340,9 +341,9 @@ The target/source/base picker (shown when a specifier is omitted or set to
 [pickers.nvim](https://github.com/WKDSteve/pickers.nvim) if set up
 and `use_pickers_nvim` isn't `false` (its fuzzy engine — telescope.nvim,
 fzf-lua, or snacks.nvim, whichever pickers.nvim resolved — used
-automatically, no config needed), then `ui.kit`'s own chooser as
-the always-available fallback (it still defers to a real `vim.ui.select`
-override if one is installed). The pickers.nvim step goes through
+automatically, no config needed), then `ui.kit` of ui.nvim (a choice dialog
+for `:Diff`; a list that defers to a real `vim.ui.select` override for
+`:DiffBuffers`/`:DiffHistory`). The pickers.nvim step goes through
 `lib.nvim.pick`: whichever provider is registered there answers, and a
 cancel is reported like `vim.ui.select` does, so "Diff cancelled" shows on
 every engine. Detection is soft: nothing errors if pickers.nvim isn't

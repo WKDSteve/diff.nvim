@@ -29,6 +29,7 @@ are not sibling checkouts. One spec talks to the outside world on purpose:
 when git is unavailable). `url_spec.lua` and `url_stub_spec.lua` never touch
 the network: the transport is checked against a `vim.system` double.
 
-This same command runs in CI on every push and pull request via
-[.github/workflows/ci.yml](../.github/workflows/ci.yml), alongside
-`stylua --check .` and `luacheck lua plugin TESTS`.
+CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs on pushes to
+`main` and `ci/**` and on pull requests; it calls `scripts/test.sh ci`, which
+runs this suite together with the lint, format and conformance steps
+(`scripts/test.sh ci list` prints them).

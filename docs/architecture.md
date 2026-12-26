@@ -11,6 +11,8 @@ lua/diff/
   util/
     notify.lua               "[diff] " prefixed vim.notify wrapper
     validate.lua              Pure validation helpers (is_one_of, *_valid)
+    split.lua                 Opens a split that really shows the buffer, or nothing
+    diffmode.lua              Switches 'diff' on a window (lib.nvim.diffmode)
   core/
     init.lua                 Orchestration: run(), run_buffers(), execute(), picker
     resolve.lua               Specifier → lines, argument parsing

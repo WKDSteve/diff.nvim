@@ -11,10 +11,9 @@ Most sessions start with just `:Diff` — no arguments. It opens the
 interactive picker for `target=` and diffs against the current buffer
 (`source=current`, the default). This is the fastest path when you know
 *what* you want to compare against but don't want to type its full
-specifier — a file path, an open buffer, `clipboard`, or `git:HEAD` are
-all one picker selection away. Reach for the explicit `target=…` form
-only once the picker becomes slower than typing (a `git:` revision you
-already know, or a URL).
+specifier — `clipboard`, a file path or a buffer number are all one picker
+selection away. A `git:` revision or a URL is not offered by the picker:
+type it as `target=…`.
 
 ## `output=stat` before `output=buffer` — check the size before opening a window
 
@@ -23,7 +22,7 @@ notification, no window. This is worth running *before* a full
 side-by-side, not just as a lighter alternative to it: a one-line change
 doesn't need a split opened and closed again, and a 2000-line rewrite is
 worth knowing about before committing to a `vsplit` that's mostly noise.
-`:Diff target=git:HEAD~1 output=stat` as a pre-commit gut check on "how
+`:Diff target=git:HEAD output=stat` as a pre-commit gut check on "how
 big is this diff really" is the same idea `:DocMap check` in
 docmap.nvim applies to findings — a fast, disposable signal before
 the expensive interactive step.
@@ -39,7 +38,8 @@ at an old revision of *this* file, not check it out.
 
 The corollary gotcha: `git:{rev}` always resolves the file at its
 **current relative path**. A file that was renamed or moved since `{rev}`
-won't resolve — there's no path-following, unlike `git log --follow`.
+won't resolve — there's no path-following, unlike `git log --follow`; name
+the old path yourself with `git:{rev}:{path}`, or use `:DiffHistory`.
 
 ## Three-way diff: `base=` turns merge resolution into a real workflow, not just viewing
 
@@ -92,7 +92,7 @@ manual `:bdelete` needed once you're done looking.
 ## `exit.native_diffthis` — turn it on once you've hit the gap
 
 By default, `diff.nvim`'s buffer-local exit key (`<Esc><Esc>`) only
-attaches to buffers *diff.nvim itself* put into diffmode. A plain
+attaches to the scratch buffers *diff.nvim itself* creates. A plain
 `:diffthis` on two arbitrary buffers — outside diff.nvim's own commands
 entirely, e.g. poking at diffmode manually while debugging — won't have
 that key. `exit.native_diffthis = true` closes that gap by mirroring the
@@ -105,8 +105,8 @@ had it do nothing), not preemptively.
 The related, already-fixed trap: the *old* global `<Esc><Esc>` mapping
 (`exit.scope = "global"`, legacy) delayed every plain `<Esc>` everywhere
 in the editor, waiting to see if a second `<Esc>` was coming. `scope =
-"buffer"` (the current default) only exists on buffers actually in a
-diff.nvim diff, so this delay is gone unless you deliberately opt back
+"buffer"` (the current default) only exists on diff.nvim's scratch
+buffers, so this delay is gone unless you deliberately opt back
 into the legacy global scope.
 
 ## Image pairs bypass `view=`/`output=` entirely — don't fight it

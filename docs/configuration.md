@@ -216,6 +216,7 @@ diff.nvim's workflow) won't have it. Set `exit.native_diffthis = true`
 (requires `scope = "buffer"`) to mirror the key onto *any* buffer that enters
 or leaves diffmode, native `:diffthis`/`:diffoff!` included, via an `OptionSet`
 watcher on the window-local `'diff'` option.
+A buffer that already has a mapping of its own on the key keeps it.
 
 This is **off by default**: it changes buffer-local keymaps outside
 diff.nvim's own workflow, which could surprise a config that already binds

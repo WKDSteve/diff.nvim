@@ -72,6 +72,18 @@ return function(H)
   keymaps.attach_buffer({ key = "<C-x><C-x>", scope = "global" }, buf)
   eq(vim.tbl_count(buf_lhs(buf)), 0, "attach_buffer is a no-op when scope is global")
 
+  -- A buffer of the user's (native :diffthis) keeps a mapping of its own on the exit key, and
+  -- leaving diffmode does not delete it.
+  local function mine()
+    return vim.fn.maparg("<C-x><C-x>", "n", false, true).desc
+  end
+  vim.keymap.set("n", "<C-x><C-x>", "<Nop>", { buffer = buf, desc = "mine" })
+  keymaps.detach_buffer(cfg_str, buf)
+  eq(mine(), "mine", "detach_buffer leaves a mapping it did not make")
+  keymaps.attach_buffer(cfg_str, buf)
+  eq(mine(), "mine", "attach_buffer does not map over one of the buffer")
+  vim.keymap.del("n", "<C-x><C-x>", { buffer = buf })
+
   -- ------------------------------------------------------- shortcuts
   --
   -- All opt-in: diff.nvim imposes no mappings, so an empty `keymaps` table

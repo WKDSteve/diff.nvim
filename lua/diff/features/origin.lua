@@ -49,7 +49,12 @@ local function saved_lines(path, bufnr)
       return plain
     end
   end
-  cmd[#cmd + 1] = fn.fnameescape(copy or path)
+  local name = copy or path
+  if fn.has("win32") == 1 then
+    -- after a backslash the escaped "`", "&", "(", ";" or "^" a name starts with is not read as that character
+    name = name:gsub("\\", "/")
+  end
+  cmd[#cmd + 1] = fn.fnameescape(name)
 
   local tmp = api.nvim_create_buf(false, true)
   local ok = pcall(api.nvim_buf_call, tmp, function()

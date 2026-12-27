@@ -285,6 +285,10 @@ return function(H)
       "50%.txt",
       "#1.txt",
       "[1].txt",
+      "&a.txt",
+      "(a).txt",
+      ";a.txt",
+      "^a.txt",
     }
     if vim.fn.has("win32") == 0 then
       names[#names + 1] = "line\nbreak.txt" -- no file can have this name on Windows

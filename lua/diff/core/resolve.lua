@@ -132,6 +132,27 @@ function M.read_file(path)
   return lines
 end
 
+---A buffer's lines from `first` to `last` (as `nvim_buf_get_lines` counts), as a file written from it has them.
+---
+---A buffer without a single line in it still answers `{ "" }`, like one that holds one blank line. `:write` tells
+---them apart (0 bytes against a line break), and so does `wordcount()`.
+---@param bufnr integer
+---@param first integer
+---@param last integer
+---@return string[]
+function M.buffer_lines(bufnr, first, last)
+  local lines = api.nvim_buf_get_lines(bufnr, first, last, false)
+  if #lines == 1 and lines[1] == "" and api.nvim_buf_line_count(bufnr) == 1 then
+    local bytes = api.nvim_buf_call(bufnr, function()
+      return fn.wordcount().bytes
+    end)
+    if bytes == 0 then
+      return {}
+    end
+  end
+  return lines
+end
+
 ---Split raw text into diff lines, the way every other source in diff.nvim
 ---already produces them.
 ---
@@ -149,7 +170,12 @@ end
 ---@return string[]
 function M.split_lines(raw)
   -- a buffer keeps a BOM in 'bomb', and readfile() drops it
-  local lines = vim.split((raw:gsub("^\239\187\191", "")), "\n", { plain = true })
+  local text = raw:gsub("^\239\187\191", "")
+  -- an empty file or response has no line at all
+  if text == "" then
+    return {}
+  end
+  local lines = vim.split(text, "\n", { plain = true })
   -- One scan to answer "is there anything to strip at all", rather than a
   -- per-line sub() on payloads that have none -- which is every source on
   -- Linux and macOS, and on Windows with core.autocrlf=input.
@@ -161,8 +187,6 @@ function M.split_lines(raw)
     end
   end
   -- A trailing newline terminates the last line, it does not begin a new one.
-  -- Guarded on #lines > 1 so empty input stays a one-empty-line list rather
-  -- than becoming an empty one.
   if #lines > 1 and lines[#lines] == "" then
     lines[#lines] = nil
   end
@@ -245,7 +269,7 @@ function M.resolve_lines(spec, label, literal)
     if not api.nvim_buf_is_loaded(bufnr) then
       pcall(fn.bufload, bufnr)
     end
-    return api.nvim_buf_get_lines(bufnr, 0, -1, false), nil
+    return M.buffer_lines(bufnr, 0, -1), nil
   end
 
   -- file path ----------------------------------------------------------------

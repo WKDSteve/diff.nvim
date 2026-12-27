@@ -73,7 +73,7 @@ local function resolve_side(spec, label, source_bufnr, range, literal)
     end
     local first = range and (range.line1 - 1) or 0
     local last = range and range.line2 or -1
-    return api.nvim_buf_get_lines(source_bufnr, first, last, false), nil
+    return resolve.buffer_lines(source_bufnr, first, last), nil
   end
   -- `git:<rev>` is deliberately absent here: it resolves through a subprocess
   -- and therefore lives in resolve_side_async below, next to the url path.

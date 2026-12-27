@@ -318,6 +318,19 @@ local function displaced_source(ctx)
   return nil
 end
 
+---The reason a diff that shows the live buffer cannot open any more: a `git:<rev>` or a URL
+---takes its time, and the buffer can be wiped in the meantime. Its window shows another file then,
+---which would take its place in the diff, editable and with `:diffput` writing into it.
+---@internal
+---@param ctx DiffNvim.Context
+---@return string|nil err
+local function source_gone(ctx)
+  if validate.buf_valid(ctx.source_bufnr) then
+    return nil
+  end
+  return "source buffer is no longer valid"
+end
+
 ---Make room for a diff in the tab page it will be shown in (@see diff.core.session).
 ---@internal
 ---@param view DiffNvim.View
@@ -380,6 +393,13 @@ local function execute_three_way(opts, ctx, on_done)
         tgt_err = tgt_err or "could not resolve target"
         notify.error(tgt_err)
         fail(tgt_err)
+        return
+      end
+
+      local gone = source_gone(ctx)
+      if gone then
+        notify.error(gone)
+        fail(gone)
         return
       end
 
@@ -654,6 +674,13 @@ function M.execute(opts, ctx, on_done)
 
       -- output == "buffer"
       local exit = require("diff.features.exit")
+
+      local gone = uses_origin_buffer and source_gone(ctx)
+      if gone then
+        notify.error(gone)
+        fail(gone)
+        return
+      end
 
       local swap, swap_err =
         begin_session(opts.view, ctx, started, uses_origin_buffer and opts.view ~= "tab")

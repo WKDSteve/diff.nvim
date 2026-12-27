@@ -320,6 +320,9 @@ Native :diffthis ~
   native `:diffthis` buffers, or uses `:diffthis` for something unrelated to
   diff.nvim entirely.
 
+  A buffer that already maps the exit key itself keeps its own mapping, also
+  when diff mode is left.
+
 ==============================================================================
 5. COMMANDS                                                    *diff-commands*
 

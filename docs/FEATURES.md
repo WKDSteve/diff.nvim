@@ -327,7 +327,8 @@ including a plain native `:diffthis`/`:diffoff!` outside diff.nvim's own
 workflow, via an `OptionSet` watcher on the window-local `'diff'` option.
 Off by default — it changes buffer-local keymaps outside diff.nvim's own
 workflow, which could surprise a config that already binds its own key on
-native `:diffthis` buffers.
+native `:diffthis` buffers. A buffer that already maps the exit key itself
+keeps its own mapping, also when diff mode is left.
 
 - **Module:** `lua/diff/features/native_diffthis.lua` (`OptionSet diff` /
   `diff_native_diffthis`)

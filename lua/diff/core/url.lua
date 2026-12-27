@@ -70,8 +70,10 @@ function M.fetch(url, label, opts, callback)
 
   -- `-L`: redirects are followed (raw.githubusercontent.com, gists). fetch_raw hands back the final
   -- response, so an HTTP error is a status here and no longer curl's `--fail` exit code 22.
+  -- `-g`: the URL is taken as it is. curl reads `[1-3]` and `{a,b}` in it as a pattern: `?id[]=1` fails, and
+  -- `{a,b}` fetches two documents and puts them into one.
   local ok, err_start = pcall(require("lib.nvim.net.curl").fetch_raw, url, {
-    raw_args = { "-L" },
+    raw_args = { "-L", "-g" },
     timeout_ms = timeout_ms,
     max_bytes = max_bytes,
   }, function(ok_req, resp, raw)

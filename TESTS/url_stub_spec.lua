@@ -95,6 +95,7 @@ return function(H)
     ok(flags["-sS"], "-sS: curl's progress meter would corrupt stdout, errors stay")
     ok(flags["-i"], "-i: the status line comes from the response, not from curl's exit code")
     ok(flags["-L"], "-L: redirects are followed")
+    ok(flags["-g"], "-g: brackets and braces of a URL are not a curl pattern")
 
     -- The byte cap has to arrive as the *configured* value, not curl's own
     -- default -- an unbounded response is read entirely into memory.

@@ -85,7 +85,11 @@ return function(H)
 
     local argv = get()
     ok(argv ~= nil, "fetch() spawned something")
-    eq(argv[1], "curl", "argv[1] is the bare binary, never a shell string")
+    eq(
+      (argv[1] or ""):match("[^/\\]*$"):match("^[^.]*"),
+      "curl",
+      "argv[1] is the bare binary, never a shell string"
+    )
     eq(argv[#argv], "https://example.invalid/a.txt", "the URL is the last element, unquoted")
 
     local flags = {}

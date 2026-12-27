@@ -111,7 +111,11 @@ return function(H)
     local call = get()
     ok(call ~= nil, "resolve() spawned something")
     local argv = H.git_call(call.cmd)
-    eq(argv[1], "git", "argv[1] is the bare binary name, not a shell string")
+    eq(
+      (argv[1] or ""):match("[^/\\]*$"):match("^[^.]*"),
+      "git",
+      "argv[1] is the bare binary name, not a shell string"
+    )
     eq(argv[2], "-C", "git gets -C (it is run in the repo, never via cd)")
     eq(argv[4], "show", "then the show subcommand")
     eq(

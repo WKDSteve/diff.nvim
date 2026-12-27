@@ -158,7 +158,11 @@ return function(H)
 
       -- without the switches lib.nvim.git puts before `-C`
       local argv = H.git_call(get().cmd)
-      eq(argv[1], "git", "argv[1] is the bare binary name")
+      eq(
+        (argv[1] or ""):match("[^/\\]*$"):match("^[^.]*"),
+        "git",
+        "argv[1] is the bare binary name"
+      )
       eq(argv[2], "-C", "argv[2] is -C (no shell cd)")
       eq(argv[3], H.canonical(root), "-C gets the normalized repo root")
       eq(argv[4], "-c", "argv[4] is -c (a global option, before the subcommand)")

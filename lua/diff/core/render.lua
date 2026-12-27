@@ -407,22 +407,49 @@ function M.three_way(origin_win, base_buf, target_buf, view, local_buf)
     return nil
   end
 
-  -- The layout itself is `lib.nvim.diffmode` (generalized from this function): the origin window keeps its live
-  -- buffer on the left and stays out of the result; in a tab all three windows are ours.
-  local origin_buf = local_buf or api.nvim_win_get_buf(origin_win)
-  if local_buf and view ~= "tab" then
-    api.nvim_set_current_win(origin_win) -- the one to split
+  -- A tab is laid out by `lib.nvim.diffmode`. Beside or below the origin window the splits are made here: its
+  -- `silent! split | buffer` goes on after a split that failed (no room) and puts the buffer into the window at
+  -- hand, which is the user's own (@see diff.util.split).
+  if view == "tab" then
+    local res, err = require("lib.nvim.diffmode").open_n_way(
+      { local_buf or api.nvim_win_get_buf(origin_win), base_buf, target_buf },
+      view
+    )
+    if not res then
+      notify.error(err or "could not open the three-way diff")
+      return nil
+    end
+    return res.opened
   end
-  local res, err = require("lib.nvim.diffmode").open_n_way(
-    { origin_buf, base_buf, target_buf },
-    view,
-    { origin_win = (view ~= "tab" and not local_buf) and origin_win or nil }
-  )
-  if not res then
-    notify.error(err or "could not open the three-way diff")
-    return nil
+
+  api.nvim_set_current_win(origin_win) -- the one to split
+  -- `rightbelow`: the order of the windows must not depend on 'splitright'/'splitbelow'
+  local split_cmd = (view == "split") and "rightbelow split" or "rightbelow vsplit"
+  local opened = {}
+  for _, buf in
+    ipairs(local_buf and { local_buf, base_buf, target_buf } or { base_buf, target_buf })
+  do
+    local win = split.open(split_cmd, buf)
+    if not win then
+      for _, w in ipairs(opened) do
+        pcall(api.nvim_win_close, w, true)
+      end
+      local why = validate.buf_valid(buf) and "no room for its window"
+        or ("buffer %d is not valid"):format(buf)
+      notify.error("could not open the three-way diff: " .. why)
+      return nil
+    end
+    opened[#opened + 1] = win
   end
-  return res.opened
+
+  if not local_buf then
+    diffmode.set(origin_win, true)
+  end
+  for _, win in ipairs(opened) do
+    diffmode.set(win, true)
+  end
+  api.nvim_set_current_win(local_buf and opened[#opened] or origin_win)
+  return opened
 end
 
 ---@internal

@@ -122,7 +122,7 @@ function M.run()
 
   -- Open the snapshot beside the working buffer and enable diffmode in both.
   api.nvim_set_current_win(origin_win)
-  local file_win = origin_win
+  local file_win = origin_win ---@type integer|nil
   if not in_window then
     file_win = split.open(split_cmd, bufnr)
   end

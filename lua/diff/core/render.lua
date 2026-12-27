@@ -349,12 +349,17 @@ function M.side_by_side(origin_win, scratch_buf, view, source_buf)
     local function abandon_tab()
       if api.nvim_tabpage_is_valid(new_tab) then
         pcall(api.nvim_set_current_tabpage, new_tab)
-        pcall(vim.cmd, "silent! tabclose")
+        pcall(function()
+          vim.cmd("silent! tabclose")
+        end)
       end
       drop_empty()
     end
 
-    if not pcall(vim.cmd, string.format("silent! buffer %d", left_buf)) then
+    local shown = pcall(function()
+      vim.cmd(string.format("silent! buffer %d", left_buf))
+    end)
+    if not shown then
       notify.error("could not open the left-hand side of the diff")
       abandon_tab()
       return nil
@@ -385,11 +390,12 @@ function M.side_by_side(origin_win, scratch_buf, view, source_buf)
   local left_win = origin_win
   local opened = {}
   if source_buf then
-    left_win = split.open(split_cmd, source_buf)
-    if not left_win then
+    local source_win = split.open(split_cmd, source_buf)
+    if not source_win then
       notify.error("could not open the left-hand side of the diff")
       return nil
     end
+    left_win = source_win
     opened[#opened + 1] = left_win
   end
 

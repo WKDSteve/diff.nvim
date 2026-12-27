@@ -13,14 +13,22 @@ local M = {}
 ---@return integer|nil win  nil: no window could be opened, and none has changed
 function M.open(cmd, bufnr)
   local before = api.nvim_get_current_win()
-  if not api.nvim_buf_is_valid(bufnr) or not pcall(vim.cmd, "silent " .. cmd) then
+  if not api.nvim_buf_is_valid(bufnr) then
+    return nil
+  end
+  local opened = pcall(function()
+    vim.cmd("silent " .. cmd)
+  end)
+  if not opened then
     return nil
   end
   local win = api.nvim_get_current_win()
   if win == before then
     return nil
   end
-  pcall(vim.cmd, ("silent! buffer %d"):format(bufnr))
+  pcall(function()
+    vim.cmd(("silent! buffer %d"):format(bufnr))
+  end)
   if api.nvim_win_is_valid(win) and api.nvim_win_get_buf(win) == bufnr then
     return win
   end

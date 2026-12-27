@@ -112,6 +112,78 @@ function M.args_from_table(args, known)
   return out, unknown, nil
 end
 
+---@alias DiffNvim.Ending
+---| "none"     # no line break after the last line
+---| "unknown"  # the lines are no whole file (a clipboard, a range), so they end like the other side
+
+---@type table<string[], DiffNvim.Ending>  Lists that end in another way than with a line break
+local endings = setmetatable({}, { __mode = "k" })
+
+---How `lines` ends; nil is the usual line break.
+---@param lines string[]
+---@return DiffNvim.Ending|nil
+function M.ending(lines)
+  return endings[lines]
+end
+
+---Record how `lines` ends and hand the list back.
+---@param lines string[]
+---@param ending DiffNvim.Ending|nil
+---@return string[]
+function M.set_ending(lines, ending)
+  endings[lines] = ending
+  return lines
+end
+
+---Whether the file at `path` stops without a line break. nil for one that has it, and for what
+---cannot be read a second time (a pipe, a device).
+---@param path string
+---@param wide? boolean  UTF-16/32: the NUL bytes around the line break are not part of it
+---@param mac? boolean   a CR ends a line too
+---@return "none"|nil
+local function file_ending(path, wide, mac)
+  local stat = vim.uv.fs_stat(path)
+  if not stat or stat.type ~= "file" or stat.size == 0 then
+    return nil
+  end
+  local fd = vim.uv.fs_open(path, "r", 438)
+  if not fd then
+    return nil
+  end
+  local tail = vim.uv.fs_read(fd, math.min(4, stat.size), math.max(0, stat.size - 4)) or ""
+  vim.uv.fs_close(fd)
+  if wide then
+    tail = tail:gsub("%z", "")
+  end
+  local last = tail:sub(-1)
+  if last == "\n" or (mac and last == "\r") or last == "" then
+    return nil
+  end
+  return "none"
+end
+
+---How the file a buffer stands for ends.
+---@param bufnr integer
+---@return "none"|nil
+local function buffer_ending(bufnr)
+  local bo = vim.bo[bufnr]
+  if bo.endofline then
+    return nil
+  end
+  if bo.binary or not bo.fixendofline then
+    return "none"
+  end
+  -- 'fixendofline' adds the break on :write and leaves 'endofline' off, so only the file says
+  -- whether that has happened
+  local name = api.nvim_buf_get_name(bufnr)
+  if name == "" or bo.buftype ~= "" then
+    return nil
+  end
+  local enc = bo.fileencoding
+  local wide = enc:find("^utf%-?16") or enc:find("^utf%-?32") or enc:find("^ucs")
+  return file_ending(name, wide ~= nil, bo.fileformat == "mac")
+end
+
 ---A file's lines, in the shape a buffer's lines have.
 ---
 ---`readfile()` hands a NUL byte back as "\n" inside the line, and
@@ -128,6 +200,9 @@ function M.read_file(path)
     if line:find("\n", 1, true) then
       lines[i] = (line:gsub("\n", "\0"))
     end
+  end
+  if #lines > 0 then
+    M.set_ending(lines, file_ending(path))
   end
   return lines
 end
@@ -150,7 +225,10 @@ function M.buffer_lines(bufnr, first, last)
       return {}
     end
   end
-  return lines
+  if last >= 0 and last < api.nvim_buf_line_count(bufnr) then
+    return M.set_ending(lines, "unknown")
+  end
+  return M.set_ending(lines, buffer_ending(bufnr))
 end
 
 ---Split raw text into diff lines, the way every other source in diff.nvim
@@ -189,6 +267,9 @@ function M.split_lines(raw)
   -- A trailing newline terminates the last line, it does not begin a new one.
   if #lines > 1 and lines[#lines] == "" then
     lines[#lines] = nil
+  end
+  if text:sub(-1) ~= "\n" then
+    M.set_ending(lines, "none")
   end
   return lines
 end
@@ -256,7 +337,8 @@ function M.resolve_lines(spec, label, literal)
     if type(raw) ~= "string" or raw == "" then
       return nil, "clipboard is empty"
     end
-    return M.split_lines(raw), nil
+    -- what was copied says nothing about how a file ends
+    return M.set_ending(M.split_lines(raw), "unknown"), nil
   end
 
   -- buffer number ------------------------------------------------------------

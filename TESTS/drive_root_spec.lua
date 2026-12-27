@@ -9,6 +9,8 @@ return function(H)
 
   local file = H.tmpdir() .. "one.txt"
   H.write_file(file, { "one" })
+  -- the temp folder may lie below a link (macOS: /var -> /private/var), and `locate` follows it inside a repository
+  file = vim.fs.normalize(assert(vim.uv.fs_realpath(file)), { expand_env = false })
   local abspath = git.locate(file)
   local root = abspath:match("^%a:/") or "/"
   local rel = abspath:sub(#root + 1)

@@ -135,10 +135,10 @@ function M.log(bufname, max_entries, cb)
   if not root then
     return cb(nil, "not inside a git repository")
   end
-  if abspath:sub(1, #root + 1) ~= root .. "/" then
+  local rel = git.relative(abspath, root)
+  if not rel then
     return cb(nil, "file is outside the git repo root")
   end
-  local rel = abspath:sub(#root + 2)
 
   local fmt = RS .. "%H" .. FS .. "%h" .. FS .. "%ad" .. FS .. "%an" .. FS .. "%s"
   local args = {

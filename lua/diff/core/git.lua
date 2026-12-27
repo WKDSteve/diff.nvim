@@ -60,6 +60,19 @@ function M.locate(name)
   return plain, M.repo_root(vim.fs.dirname(plain))
 end
 
+---The path of `abspath` below `root`, or nil when it is not below it. A repository at the root of a
+---drive (a `subst` drive, a stick) has a root that ends in its "/" already.
+---@param abspath string
+---@param root string
+---@return string|nil rel
+function M.relative(abspath, root)
+  local prefix = (root:gsub("/$", "")) .. "/"
+  if abspath:sub(1, #prefix) ~= prefix then
+    return nil
+  end
+  return abspath:sub(#prefix + 1)
+end
+
 ---Resolve a `git:<rev>` specifier against the file backing `bufname`.
 ---
 ---Asynchronous: the result arrives through `cb`, never as a return value.
@@ -117,10 +130,10 @@ function M.resolve(spec, bufname, label, cb)
     rel = explicit_path
   else
     -- Path relative to the repo root, with forward slashes (git wants those).
-    if abspath:sub(1, #root + 1) ~= root .. "/" then
+    rel = M.relative(abspath, root)
+    if not rel then
       return cb(nil, label .. ": file is outside the git repo root")
     end
-    rel = abspath:sub(#root + 2)
   end
 
   -- `dir = root`, `rel` already repo-root-relative: lib.nvim.git's `show_argv`

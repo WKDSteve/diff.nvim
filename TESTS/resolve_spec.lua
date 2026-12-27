@@ -123,7 +123,8 @@ return function(H)
     "split_lines: content without a trailing newline is unchanged"
   )
   eq(#resolve.split_lines("a\n\n"), 2, "split_lines: a genuinely blank final line is kept")
-  eq(#resolve.split_lines(""), 1, "split_lines: empty input stays one empty line")
+  eq(#resolve.split_lines(""), 0, "split_lines: empty input has no line")
+  eq(#resolve.split_lines("\n"), 1, "split_lines: a line break alone is one blank line")
   eq(
     table.concat(resolve.split_lines("mid\rdle\nx"), "|"),
     "mid\rdle|x",

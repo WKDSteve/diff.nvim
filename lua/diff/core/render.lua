@@ -27,6 +27,17 @@ local M = {}
 ---@diagnostic disable-next-line: deprecated
 local diff_fn = (vim.text and vim.text.diff) or vim.diff
 
+---@internal
+---The text a file of these lines holds. No lines is an empty file, not one blank line (`{ "" }`).
+---@param lines string[]
+---@return string
+local function file_text(lines)
+  if #lines == 0 then
+    return ""
+  end
+  return table.concat(lines, "\n") .. "\n"
+end
+
 ---Compute a unified diff between two line arrays.
 ---@param a_lines string[]
 ---@param b_lines string[]
@@ -36,8 +47,8 @@ local diff_fn = (vim.text and vim.text.diff) or vim.diff
 function M.compute_unified(a_lines, b_lines, algorithm, ctxlen)
   local ok, result = pcall(
     diff_fn,
-    table.concat(a_lines, "\n") .. "\n",
-    table.concat(b_lines, "\n") .. "\n",
+    file_text(a_lines),
+    file_text(b_lines),
     { result_type = "unified", algorithm = algorithm, ctxlen = ctxlen }
   )
   if not ok or type(result) ~= "string" then

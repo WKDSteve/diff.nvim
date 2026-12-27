@@ -230,12 +230,11 @@ return function(H)
     )
 
     -- clean exit, empty stdout: an empty file at that revision is content,
-    -- not an error -- one empty line, matching what readfile() would give.
+    -- not an error -- no line at all, as readfile() gives it.
     stub_system({ code = 0, stdout = "", stderr = "" })
     local lines3, err3 = await(fresh_git(), "git:HEAD", file)
     eq(err3, nil, "an empty file at a revision is not an error")
-    eq(#(lines3 or {}), 1, "empty output is one empty line, like readfile()")
-    eq(lines3 and lines3[1], "", "that one line is empty")
+    eq(#(lines3 or { "" }), 0, "empty output is no line, like readfile()")
 
     -- stdout carrying CRLF (core.autocrlf=true) must normalize like a buffer
     stub_system({ code = 0, stdout = "one\r\ntwo\r\n", stderr = "" })

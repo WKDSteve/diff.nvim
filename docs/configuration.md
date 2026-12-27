@@ -35,6 +35,7 @@ require("diff").setup({
     native_diffthis = false,        -- also mirror the key onto native :diffthis buffers
   },
   keymaps = {                       -- optional shortcuts, none bound by default; `keymaps = false` binds nothing at all (also no `gh`, no exit key)
+    enable = true,                  -- false: the same as `keymaps = false`; `:DiffExit` and the commands stay
     -- diff         = "<leader>dd", -- :Diff (pick source and target)
     -- diff_head    = "<leader>dh", -- :Diff target=git:HEAD
     -- diff_merge   = "<leader>dm", -- :Diff base=git:HEAD target=git:MERGE_HEAD

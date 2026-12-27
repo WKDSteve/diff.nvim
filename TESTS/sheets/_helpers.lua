@@ -111,8 +111,9 @@ end
 ---throwaway history is the same on every machine.
 ---@param args string[]
 ---@param allow_fail boolean|nil
+---@param stdin string|nil
 ---@return string stdout
-function _G.git(args, allow_fail)
+function _G.git(args, allow_fail, stdin)
   local cmd = {
     "git",
     "-c",
@@ -125,20 +126,60 @@ function _G.git(args, allow_fail)
     "core.autocrlf=false",
     "-c",
     "init.defaultBranch=main",
+    -- No `git maintenance` child behind a command: one more process each, and it can still hold files afterwards.
+    "-c",
+    "maintenance.auto=false",
   }
   vim.list_extend(cmd, args)
-  local res = vim.system(cmd, { text = true }):wait()
+  local res = vim.system(cmd, { text = true, stdin = stdin }):wait()
   if res.code ~= 0 and not allow_fail then
     error(table.concat(args, " ") .. ": " .. tostring(res.stderr), 0)
   end
   return res.stdout or ""
 end
 
----Commit everything in the cwd.
----@param msg string
-function _G.commit(msg)
-  _G.git({ "add", "." })
-  _G.git({ "commit", "-q", "-m", msg })
+---One commit of a `git fast-import` stream. Messages and file contents are lines, as writefile() would put them.
+---@class diff.SheetCommit
+---@field msg string
+---@field files table<string, string[]>  Path to lines.
+---@field delete string[]|nil            Paths removed by this commit.
+---@field branch string|nil              Default "main".
+---@field from integer|nil               Index of the parent commit, where it is not the branch's last one.
+
+---A new repository in the cwd with these commits, the work tree of `main` checked out. Three git processes however
+---many commits there are: `add` and `commit` for each would be two or more apiece, which is what made the sheets slow
+---on Windows.
+---@param commits diff.SheetCommit[]
+function _G.repo(commits)
+  local stream = {}
+  local function data(text)
+    stream[#stream + 1] = ("data %d\n%s\n"):format(#text, text)
+  end
+  for i, commit in ipairs(commits) do
+    stream[#stream + 1] = ("commit refs/heads/%s\nmark :%d\n"):format(commit.branch or "main", i)
+    stream[#stream + 1] = ("committer sheet <sheet@example.invalid> %d +0000\n"):format(
+      1700000000 + i
+    )
+    data(commit.msg .. "\n")
+    if commit.from then
+      stream[#stream + 1] = ("from :%d\n"):format(commit.from)
+    end
+    for _, path in ipairs(commit.delete or {}) do
+      stream[#stream + 1] = ("D %s\n"):format(path)
+    end
+    for path, lines in pairs(commit.files) do
+      stream[#stream + 1] = ("M 100644 inline %s\n"):format(path)
+      data(table.concat(lines, "\n") .. "\n")
+    end
+  end
+  _G.git({ "init", "-q" })
+  -- unpackLimit: the few objects stay in their pack instead of a second process writing them loose
+  _G.git(
+    { "-c", "fastimport.unpackLimit=1", "fast-import", "--quiet" },
+    false,
+    table.concat(stream)
+  )
+  _G.git({ "reset", "-q", "--hard" })
 end
 
 ---The lines of a.txt in version `n`: line 3 names the version.
@@ -154,26 +195,26 @@ end
 ---@return string dir
 function _G.history_repo()
   local dir = _G.sandbox()
-  _G.git({ "init", "-q" })
   local moved = {}
   for i = 1, 12 do
     moved[i] = "rename line " .. i
   end
-  _G.write("a.txt", _G.version(1))
-  _G.write("old.txt", moved)
-  _G.commit("step-1")
-  moved[3] = "changed in c2"
-  _G.write("a.txt", _G.version(2))
-  _G.write("old.txt", moved)
-  _G.commit("step-2")
-  _G.write("a.txt", _G.version(3))
-  _G.commit("step-3")
-  _G.git({ "mv", "old.txt", "new.txt" })
-  _G.write("a.txt", _G.version(4))
-  _G.commit("step-4")
-  _G.write("a.txt", _G.version(5))
-  _G.write("many.txt", { "only one commit" })
-  _G.commit("step-5")
+  local changed = vim.list_extend({}, moved)
+  changed[3] = "changed in c2"
+  _G.repo({
+    { msg = "step-1", files = { ["a.txt"] = _G.version(1), ["old.txt"] = moved } },
+    { msg = "step-2", files = { ["a.txt"] = _G.version(2), ["old.txt"] = changed } },
+    { msg = "step-3", files = { ["a.txt"] = _G.version(3) } },
+    {
+      msg = "step-4",
+      delete = { "old.txt" },
+      files = { ["a.txt"] = _G.version(4), ["new.txt"] = changed },
+    },
+    {
+      msg = "step-5",
+      files = { ["a.txt"] = _G.version(5), ["many.txt"] = { "only one commit" } },
+    },
+  })
   return dir
 end
 
@@ -182,15 +223,14 @@ end
 ---@return string dir
 function _G.conflict_repo()
   local dir = _G.sandbox()
-  _G.git({ "init", "-q" })
-  _G.write("c.txt", { "top", "ancestor", "bottom" })
-  _G.commit("base")
-  _G.git({ "checkout", "-q", "-b", "theirs" })
-  _G.write("c.txt", { "top", "theirs", "bottom" })
-  _G.commit("theirs")
-  _G.git({ "checkout", "-q", "main" })
-  _G.write("c.txt", { "top", "ours", "bottom" })
-  _G.commit("ours")
+  local function c(text)
+    return { ["c.txt"] = { "top", text, "bottom" } }
+  end
+  _G.repo({
+    { msg = "base", files = c("ancestor") },
+    { msg = "theirs", branch = "theirs", from = 1, files = c("theirs") },
+    { msg = "ours", from = 1, files = c("ours") },
+  })
   _G.git({ "merge", "theirs" }, true)
   return dir
 end

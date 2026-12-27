@@ -16,7 +16,8 @@ return function(H)
 
   local function git(...)
     local argv = { "git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com" }
-    vim.list_extend(argv, { "-c", "commit.gpgsign=false", ... })
+    -- maintenance.auto: no `git maintenance` child behind each commit (one more process each)
+    vim.list_extend(argv, { "-c", "commit.gpgsign=false", "-c", "maintenance.auto=false", ... })
     local res = vim.system(argv):wait()
     assert(res.code == 0, res.stderr)
     return vim.trim(res.stdout)

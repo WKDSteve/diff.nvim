@@ -289,6 +289,9 @@ with the other two.
 ------------------------------------------------------------------------------
 4.2 Exit scope                                               *diff-exit-scope*
 
+`exit.key` (default `<Esc><Esc>`) is one lhs or a list of them, to bind
+several: `{ "<Esc><Esc>", "<C-c>" }`. `""` or `false` binds none.
+
 The original global `<Esc><Esc>` mapping noticeably delayed a plain <Esc>
 because Neovim had to wait for a possible second key everywhere. diff.nvim
 fixes this:

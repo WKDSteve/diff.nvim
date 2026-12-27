@@ -152,12 +152,13 @@ local function decode_like(lines, bufnr)
   if enc == "" or enc:find("^utf") or enc:find("^ucs") then
     return lines
   end
-  return vim.tbl_map(function(line)
+  local decoded = vim.tbl_map(function(line)
     if line:find("[\128-\255]") and not is_utf8(line) then
       return vim.iconv(line, enc, "utf-8") or line
     end
     return line
   end, lines)
+  return resolve.set_ending(decoded, resolve.ending(lines))
 end
 
 ---Resolve a side to its lines and hand `(lines, err)` to `callback`. Async for

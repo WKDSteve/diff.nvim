@@ -429,9 +429,17 @@ view= ~
   the last line rather than starting an empty one. Without that, a clipboard
   filled by a Windows application, a URL serving a CRLF document, or a
   repository with core.autocrlf=true would make two identical sides differ in
-  every line. Line-ending differences are therefore not reported by :Diff;
-  Neovim keeps that in 'fileformat', and a buffer side could never have shown
-  it either.
+  every line. Line-ending differences (CRLF against LF) are therefore not
+  reported by :Diff; Neovim keeps that in 'fileformat', and a buffer side could
+  never have shown it either.
+
+  A missing line break at the end of a file is reported, and written into the
+  unified diff as "\ No newline at end of file", so that `git apply`
+  produces the same bytes. Files, git:{rev} and http(s):// sides end as their
+  bytes do. A buffer ends as its file does: 'endofline', and where
+  'fixendofline' has added the break on `:write` since, the file on disk. The
+  clipboard, and a range that stops before the last line, are no whole file:
+  they end like the other side.
 
 output= ~
   Where the result goes. Default: `buffer`.

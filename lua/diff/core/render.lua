@@ -10,6 +10,7 @@ local fn = vim.fn
 
 local notify = require("diff.util.notify")
 local validate = require("diff.util.validate")
+local resolve = require("diff.core.resolve")
 local scratch = require("diff.core.scratch")
 local diffmode = require("diff.util.diffmode")
 local split = require("diff.util.split")
@@ -29,13 +30,24 @@ local diff_fn = (vim.text and vim.text.diff) or vim.diff
 
 ---@internal
 ---The text a file of these lines holds. No lines is an empty file, not one blank line (`{ "" }`).
+---A side whose ending is unknown takes that of the `other` one, so it adds no difference of its own.
 ---@param lines string[]
+---@param other string[]
 ---@return string
-local function file_text(lines)
+local function file_text(lines, other)
   if #lines == 0 then
     return ""
   end
-  return table.concat(lines, "\n") .. "\n"
+  local text = table.concat(lines, "\n")
+  local ending = resolve.ending(lines)
+  if ending == "none" then
+    return text
+  end
+  -- a blank last line is one only with its line break
+  if ending == "unknown" and lines[#lines] ~= "" and resolve.ending(other) == "none" then
+    return text
+  end
+  return text .. "\n"
 end
 
 ---Compute a unified diff between two line arrays.
@@ -47,8 +59,8 @@ end
 function M.compute_unified(a_lines, b_lines, algorithm, ctxlen)
   local ok, result = pcall(
     diff_fn,
-    file_text(a_lines),
-    file_text(b_lines),
+    file_text(a_lines, b_lines),
+    file_text(b_lines, a_lines),
     { result_type = "unified", algorithm = algorithm, ctxlen = ctxlen }
   )
   if not ok or type(result) ~= "string" then
@@ -654,6 +666,10 @@ local function apply_word_diff(buf, lines, algorithm)
       end
       local del_count = j - del_start
 
+      -- "\\ No newline at end of file" can stand between the two runs
+      if j <= n and lines[j]:sub(1, 1) == "\\" then
+        j = j + 1
+      end
       local add_start = j
       local k = j
       while k <= n and lines[k]:sub(1, 1) == "+" do

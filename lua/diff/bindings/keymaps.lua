@@ -59,8 +59,27 @@ function M.register_global(cfg)
   end
 end
 
+---The `desc` of the buffer-local exit key, and how it is told from a mapping of someone else.
+local BUFFER_DESC = "[diff] Exit diff mode"
+
+---Whose buffer-local mapping `key` is in `bufnr`.
+---@internal
+---@param key string
+---@param bufnr integer
+---@return "ours"|"foreign"|nil  nil: not mapped in this buffer
+local function buffer_map(key, bufnr)
+  local found = vim.api.nvim_buf_call(bufnr, function()
+    return vim.fn.maparg(key, "n", false, true)
+  end)
+  if type(found) ~= "table" or found.buffer ~= 1 then
+    return nil
+  end
+  return found.desc == BUFFER_DESC and "ours" or "foreign"
+end
+
 ---Bind the exit key(s) buffer-locally on a buffer diff.nvim just diffed.
----No-op unless scope == "buffer".
+---No-op unless scope == "buffer". A key that the buffer has a mapping of its own for keeps it
+---(`exit.native_diffthis` comes here with the user's own buffers).
 ---@param cfg DiffNvim.Config.Exit
 ---@param bufnr integer
 ---@return nil
@@ -72,10 +91,12 @@ function M.attach_buffer(cfg, bufnr)
     return
   end
   for _, key in ipairs(exit_keys(cfg.key)) do
-    map("n", key, require("diff.features.exit").exit, {
-      buffer = bufnr,
-      silent = true,
-    }, "[diff] Exit diff mode")
+    if buffer_map(key, bufnr) ~= "foreign" then
+      map("n", key, require("diff.features.exit").exit, {
+        buffer = bufnr,
+        silent = true,
+      }, BUFFER_DESC)
+    end
   end
 end
 
@@ -92,7 +113,9 @@ function M.detach_buffer(cfg, bufnr)
     return
   end
   for _, key in ipairs(exit_keys(cfg.key)) do
-    pcall(vim.keymap.del, "n", key, { buffer = bufnr })
+    if buffer_map(key, bufnr) == "ours" then
+      pcall(vim.keymap.del, "n", key, { buffer = bufnr })
+    end
   end
 end
 

@@ -35,7 +35,15 @@ return function(H)
   eq(#lines_of(dir .. "empty"), 0, "the buffer of an empty file")
   eq(#lines_of(dir .. "blank"), 1, "the buffer of a file with one blank line")
   vim.cmd("silent %delete _")
-  eq(#resolve.resolve_lines(vim.api.nvim_get_current_buf(), "source"), 0, "every line deleted")
+  -- what `:write` puts into a file then: nothing up to Neovim 0.12, one blank line since 0.13
+  local deleted = dir .. "deleted"
+  vim.cmd("silent write " .. vim.fn.fnameescape(deleted))
+  eq(
+    #resolve.resolve_lines(vim.api.nvim_get_current_buf(), "source"),
+    #vim.fn.readfile(deleted),
+    "every line deleted"
+  )
+  vim.fn.delete(deleted)
 
   local scratch = H.scratch()
   eq(#resolve.resolve_lines(scratch, "source"), 0, "a new buffer")

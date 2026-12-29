@@ -704,6 +704,7 @@ function M.execute(opts, ctx, on_done)
           {
             layout = (opts.view == "float") and "float" or "split",
             word_diff = cfg.word_diff,
+            border = cfg.border,
           }
         )
         if inline_err then

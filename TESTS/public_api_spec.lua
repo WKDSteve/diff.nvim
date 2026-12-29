@@ -204,6 +204,51 @@ return function(H)
     reset()
   end
 
+  -- the border of view=float: diff.border, also against 'winborder' -----------
+  do
+    ---@param opts table
+    ---@return any border the open float's border, as nvim_win_get_config reports it
+    local function border_of_float(opts)
+      reset()
+      config.setup(opts)
+      local a, b = H.scratch(), H.scratch()
+      vim.api.nvim_buf_set_lines(a, 0, -1, false, { "one" })
+      vim.api.nvim_buf_set_lines(b, 0, -1, false, { "two" })
+      local result
+      notices(function()
+        core.run(string.format("source=%d target=%d view=float", a, b), nil, {
+          on_done = function(res)
+            result = res
+          end,
+        })
+      end)
+      local border = vim.api.nvim_win_get_config(result.windows[1]).border
+      vim.api.nvim_win_close(result.windows[1], true)
+      for _, buf in ipairs(result.buffers) do
+        scratch.discard(buf)
+      end
+      return border
+    end
+
+    eq(border_of_float({})[1], "╭", "the default float has the rounded border")
+    eq(border_of_float({ diff = { border = "double" } })[1], "╔", "diff.border picks the style")
+    eq(border_of_float({ diff = { border = { "x" } } })[1], "x", "or its own characters")
+    local none = border_of_float({ diff = { border = "none" } })
+    ok(none == nil or none == "none", '"none" opens the float without a border')
+    if vim.fn.exists("&winborder") == 1 then
+      local saved = vim.o.winborder
+      vim.o.winborder = "double"
+      local unset = border_of_float({})
+      local single = border_of_float({ diff = { border = "single" } })
+      local empty = border_of_float({ diff = { border = "" } })
+      vim.o.winborder = saved
+      eq(unset[1], "╔", "unset, 'winborder' decides")
+      eq(single[1], "┌", "diff.border wins over 'winborder'")
+      ok(empty == nil or empty == "none", "an empty one too")
+    end
+    reset()
+  end
+
   -- output=stat's quickfix targets -------------------------------------------
   -- `stat_list_target` decides whether a stat entry is jump-able. A file path
   -- resolves to an absolute filename, a buffer number to that buffer, and the

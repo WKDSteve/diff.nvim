@@ -134,6 +134,7 @@
 ---@field algorithm         "myers"|"minimal"|"patience"|"histogram"  vim.diff algorithm
 ---@field ctxlen            integer  Context lines around each hunk in unified output
 ---@field word_diff         boolean  Word/char-level DiffText highlighting in view=inline/float
+---@field border            string|table|nil  Border of the view=float window, any border `nvim_open_win` takes (unset: rounded, until 'winborder' is set)
 ---@field url_timeout_ms    integer  Timeout for http(s):// sources/targets in ms — @see docs/url-sources.md
 ---@field url_max_bytes     integer  Byte cap for http(s):// sources/targets, enforced via curl --max-filesize — @see docs/url-sources.md
 ---@field image_compare     boolean  Show two raster-image file paths side by side via images.nvim instead of text-diffing their bytes (default true; svg excluded — it's text)
@@ -223,6 +224,7 @@
 ---@field algorithm?           "myers"|"minimal"|"patience"|"histogram"  vim.diff algorithm
 ---@field ctxlen?              integer  Context lines around each hunk in unified output
 ---@field word_diff?           boolean  Word/char-level DiffText highlighting in view=inline/float
+---@field border?              string|table  Border of the view=float window, any border `nvim_open_win` takes (unset: rounded, until 'winborder' is set)
 ---@field url_timeout_ms?      integer  Timeout for http(s):// sources/targets in ms — @see docs/url-sources.md
 ---@field url_max_bytes?       integer  Byte cap for http(s):// sources/targets, enforced via curl --max-filesize — @see docs/url-sources.md
 ---@field image_compare?       boolean  Show two raster-image file paths side by side via images.nvim instead of text-diffing their bytes (default true; svg excluded — it's text)

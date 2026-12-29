@@ -105,6 +105,7 @@ vim-plug: >vim
       algorithm         = "histogram", -- vim.diff algorithm
       ctxlen            = 3,           -- context lines per hunk
       word_diff         = true,        -- word/char DiffText highlighting in view=inline/float
+      border            = nil,         -- border of the view=float window
       url_timeout_ms    = 10000,       -- fetch timeout for http(s):// sources/targets
       image_compare     = true,        -- show two raster-image paths via images.nvim
       diffopt_profile   = nil,         -- "minimal"|"context"|"review"|"strict"
@@ -184,6 +185,12 @@ diff.word_diff ~
   Neovim's native diffmode uses for intra-line changes. Only applies to runs
   where the removed and added line counts match (an unambiguous 1:1
   pairing). Default: `true`.
+
+diff.border ~
+  Border of the `view=float` window: a style name or a list of border pieces,
+  see |nvim_open_win()|. `"none"` also drops the title. It wins over
+  'winborder'. Default: unset, a rounded border until 'winborder' is set,
+  then that one.
 
 diff.url_timeout_ms ~
   Timeout in milliseconds for `http(s)://` sources/targets before the fetch

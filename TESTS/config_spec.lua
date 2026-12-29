@@ -15,6 +15,7 @@ return function(H)
   eq(d.diff.algorithm, "histogram", "default algorithm")
   eq(d.diff.ctxlen, 3, "default ctxlen")
   eq(d.diff.word_diff, true, "default word_diff")
+  eq(d.diff.border, nil, "no default border: 'winborder' decides")
   eq(d.diff.url_timeout_ms, 10000, "default url_timeout_ms")
   eq(d.exit.key, "<Esc><Esc>", "default exit key")
   eq(d.exit.scope, "buffer", "default exit scope")
@@ -83,6 +84,34 @@ return function(H)
     "an invalid default_orig_view degrades to the default"
   )
   eq(#config.issues(), 3, "all three bad enum values are recorded as issues")
+
+  -- border: a style name or a list of pieces, as nvim_open_win takes it
+  local pieces = { { "+", "Special" }, "-", "+", "|" }
+  for _, border in ipairs({ "none", "", "single", "shadow", { "x" }, { "" }, { "a", "" }, pieces }) do
+    config.setup({ diff = { border = border } })
+    eq(#config.issues(), 0, "accepted border " .. vim.inspect(border))
+    ok(vim.deep_equal(config.get().diff.border, border), "and kept " .. vim.inspect(border))
+  end
+  for _, border in ipairs({
+    "nope",
+    1,
+    false,
+    {},
+    { "a", "b", "c" },
+    { 1 },
+    { { 1 } },
+    { a = "x" },
+    { "ab" },
+    { "a", "漢" },
+    { { "x", "H", "y" } },
+    { {} },
+    { { "x", true } },
+    { "", "a" },
+  }) do
+    config.setup({ diff = { border = border } })
+    eq(#config.issues(), 1, "refused border " .. vim.inspect(border))
+    eq(config.get().diff.border, nil, "and it counts as unset")
+  end
 
   -- setup() never aborts over a validation issue (ERR-22) -- the rest of the
   -- config still merges normally alongside the degraded fields.

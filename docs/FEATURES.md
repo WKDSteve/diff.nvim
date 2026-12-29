@@ -79,7 +79,8 @@ range get a read-only scratch buffer and a window of their own, leaving the
 origin window's buffer untouched and out of the diff.
 
 - **Module:** `lua/diff/core/render.lua`
-- **Config:** `opts.diff.default_view` (default `"vsplit"`)
+- **Config:** `opts.diff.default_view` (default `"vsplit"`), `opts.diff.border`
+  (the border of `view=float`; unset: rounded, until `'winborder'` is set)
 
 ## Word-level diff highlighting
 

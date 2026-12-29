@@ -497,7 +497,7 @@ local function open_float(buf, line_count)
     row = math.max((vim.o.lines - height) / 2 - 1, 0),
     col = math.max((vim.o.columns - width) / 2, 0),
     style = "minimal",
-    border = "rounded",
+    border = window.border("rounded"),
     title = " Diff ",
   })
   -- Floats want an obvious close key; the split/inline views rely on :q or

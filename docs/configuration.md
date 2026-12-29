@@ -222,3 +222,8 @@ This is **off by default**: it changes buffer-local keymaps outside
 diff.nvim's own workflow, which could surprise a config that already binds
 its own key on native `:diffthis` buffers (e.g. a merge-conflict tool), or
 that uses `:diffthis` for something unrelated to diff.nvim entirely.
+
+## Window borders
+
+The float of `view=float` has a rounded border. It is a default: set `'winborder'` (Neovim 0.11) and the float gets
+that one.

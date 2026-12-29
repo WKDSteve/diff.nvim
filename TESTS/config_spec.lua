@@ -87,12 +87,27 @@ return function(H)
 
   -- border: a style name or a list of pieces, as nvim_open_win takes it
   local pieces = { { "+", "Special" }, "-", "+", "|" }
-  for _, border in ipairs({ "none", "", "single", "shadow", { "x" }, pieces }) do
+  for _, border in ipairs({ "none", "", "single", "shadow", { "x" }, { "" }, { "a", "" }, pieces }) do
     config.setup({ diff = { border = border } })
     eq(#config.issues(), 0, "accepted border " .. vim.inspect(border))
     ok(vim.deep_equal(config.get().diff.border, border), "and kept " .. vim.inspect(border))
   end
-  for _, border in ipairs({ "nope", 1, false, {}, { "a", "b", "c" }, { 1 }, { { 1 } }, { a = "x" } }) do
+  for _, border in ipairs({
+    "nope",
+    1,
+    false,
+    {},
+    { "a", "b", "c" },
+    { 1 },
+    { { 1 } },
+    { a = "x" },
+    { "ab" },
+    { "a", "漢" },
+    { { "x", "H", "y" } },
+    { {} },
+    { { "x", true } },
+    { "", "a" },
+  }) do
     config.setup({ diff = { border = border } })
     eq(#config.issues(), 1, "refused border " .. vim.inspect(border))
     eq(config.get().diff.border, "rounded", "and the default stays")

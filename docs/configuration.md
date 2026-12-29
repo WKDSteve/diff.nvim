@@ -93,7 +93,9 @@ a style name (`"none"`, `"single"`, `"double"`, `"rounded"`, `"solid"`,
 `"shadow"`, and `"bold"` where Neovim knows it) or a list of 1, 2, 4 or 8
 border pieces, see `:help nvim_open_win()`. `"none"` also drops the title. To
 follow Neovim's own setting, pass a style name from there:
-`border = vim.o.winborder` (empty, its default, means no border).
+`border = vim.o.winborder` (empty, its default, means no border). That
+works for a style name only: a `winborder` that spells out its own characters
+(`"+,-,+,|,..."`) is reported and the default stays; pass those as a list.
 
 `diff.url_timeout_ms` bounds how long an `http(s)://` source/target is given
 to fetch before it's cancelled and reported as an error. `diff.url_max_bytes`

@@ -39,6 +39,31 @@ local function is_pos_int(v)
 end
 
 ---@internal
+---A border of the shape `nvim_open_win` takes: a style name this Neovim knows
+---(it completes them for 'winborder', "bold" is newer than the others), or a
+---list of 1, 2, 4 or 8 pieces, each a character or `{ char, hl_group }`. What
+---the characters are is left to `nvim_open_win`.
+---@param v any
+---@return boolean
+local function is_border(v)
+  if type(v) == "string" then
+    return v == ""
+      or vim.list_contains({ "none", "single", "double", "rounded", "solid", "shadow" }, v)
+      or vim.list_contains(vim.fn.getcompletion("set winborder=", "cmdline"), v)
+  end
+  if type(v) ~= "table" or not vim.islist(v) or not vim.list_contains({ 1, 2, 4, 8 }, #v) then
+    return false
+  end
+  for _, piece in ipairs(v) do
+    local char = type(piece) == "table" and piece[1] or piece
+    if type(char) ~= "string" then
+      return false
+    end
+  end
+  return true
+end
+
+---@internal
 ---A user-command name nvim accepts: an ASCII capital, then ASCII letters and
 ---digits (no underscore, no dash, no space). Anything else makes
 ---`nvim_create_user_command` raise (E182), and the name is read during
@@ -136,6 +161,10 @@ local KNOWN = {
     },
     ctxlen = { ok = is_nonneg_int, expect = "a non-negative integer" },
     word_diff = { ok = is_boolean, expect = "a boolean" },
+    border = {
+      ok = is_border,
+      expect = "a border style name or a list of 1, 2, 4 or 8 border pieces",
+    },
     url_timeout_ms = { ok = is_pos_int, expect = "a positive integer" },
     url_max_bytes = { ok = is_pos_int, expect = "a positive integer" },
     image_compare = { ok = is_boolean, expect = "a boolean" },

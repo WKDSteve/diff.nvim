@@ -36,6 +36,9 @@ local DEFAULTS = {
     -- Word/char-level highlighting of changed spans in view=inline/float
     -- (DiffText extmarks over paired -/+ line runs). Set false to disable.
     word_diff = true,
+    -- Border of the view=float window: any border `nvim_open_win` takes, a
+    -- style name or a list of pieces. "none" draws no border (and no title).
+    border = "rounded",
     -- Timeout (ms) for http(s):// sources/targets — see docs/url-sources.md.
     url_timeout_ms = 10000,
     -- Byte cap for http(s):// sources/targets, enforced by curl itself

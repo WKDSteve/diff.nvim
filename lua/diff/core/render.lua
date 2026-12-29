@@ -486,8 +486,9 @@ end
 ---(plus <Esc>) to close it.
 ---@param buf integer
 ---@param line_count integer  Number of lines in the buffer (for sizing)
+---@param border string|table  Any border `nvim_open_win` takes
 ---@return nil
-local function open_float(buf, line_count)
+local function open_float(buf, line_count, border)
   local width = math.min(math.max(vim.o.columns - 8, 20), 120)
   local height = math.min(math.max(line_count, 1), math.max(vim.o.lines - 6, 3))
   local win = api.nvim_open_win(buf, true, {
@@ -497,7 +498,7 @@ local function open_float(buf, line_count)
     row = math.max((vim.o.lines - height) / 2 - 1, 0),
     col = math.max((vim.o.columns - width) / 2, 0),
     style = "minimal",
-    border = "rounded",
+    border = border,
     title = " Diff ",
   })
   -- Floats want an obvious close key; the split/inline views rely on :q or
@@ -736,7 +737,7 @@ end
 ---@param b_label string
 ---@param algorithm string
 ---@param ctxlen integer
----@param opts? { layout?: "split"|"float", word_diff?: boolean }
+---@param opts? { layout?: "split"|"float", word_diff?: boolean, border?: string|table }
 ---@return integer|nil bufnr  The inline scratch buffer, or nil when nothing rendered
 ---@return integer|nil winid  The window it was opened in
 ---@return string|nil err  Set when there was a diff but no room for its window
@@ -761,7 +762,7 @@ function M.inline(origin_win, a_lines, b_lines, a_label, b_label, algorithm, ctx
   end
 
   if opts.layout == "float" then
-    open_float(buf, #lines)
+    open_float(buf, #lines, opts.border or "rounded")
     return buf, api.nvim_get_current_win()
   end
 

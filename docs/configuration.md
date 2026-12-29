@@ -21,6 +21,7 @@ require("diff").setup({
     algorithm         = "histogram", -- vim.diff algorithm
     ctxlen            = 3,           -- context lines per hunk
     word_diff         = true,        -- word/char-level DiffText highlighting in view=inline/float
+    border            = "rounded",   -- border of the view=float window, any border `nvim_open_win` takes
     url_timeout_ms    = 10000,       -- fetch timeout for http(s):// sources/targets
     url_max_bytes     = 10485760,    -- byte cap for http(s):// sources/targets (curl --max-filesize)
     image_compare     = true,        -- show two raster-image paths side by side via images.nvim
@@ -86,6 +87,13 @@ removed/added line in `view=inline`/`view=float`, using the same `DiffText`
 group Neovim's native diffmode uses for intra-line changes. Only applies to
 runs where the removed and added line counts match (an unambiguous 1:1
 pairing); set to `false` to disable.
+
+`diff.border` (default `"rounded"`) is the border of the `view=float` window:
+a style name (`"none"`, `"single"`, `"double"`, `"rounded"`, `"solid"`,
+`"shadow"`, and `"bold"` where Neovim knows it) or a list of 1, 2, 4 or 8
+border pieces, see `:help nvim_open_win()`. `"none"` also drops the title. To
+follow Neovim's own setting, pass a style name from there:
+`border = vim.o.winborder` (empty, its default, means no border).
 
 `diff.url_timeout_ms` bounds how long an `http(s)://` source/target is given
 to fetch before it's cancelled and reported as an error. `diff.url_max_bytes`

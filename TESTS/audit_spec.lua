@@ -46,6 +46,18 @@ return function(H)
     })
   end
 
+  ---Neovim 0.13 on Windows spells a buffer name with `/`, `fs_realpath` a path with `\`.
+  ---@param path string
+  local function spelled(path)
+    return vim.fs.normalize(path, { expand_env = false })
+  end
+
+  ---The file of the buffer in a window.
+  ---@param win integer
+  local function name_in(win)
+    return spelled(api.nvim_buf_get_name(api.nvim_win_get_buf(win)))
+  end
+
   ---Run a diff and wait for its end.
   ---@param args string|table
   ---@return table|nil result
@@ -106,7 +118,7 @@ return function(H)
           return done
         end, 5)
         eq(diffed(), args:find("base") and "one <> two <> two" or "one <> two", args)
-        eq(api.nvim_buf_get_name(api.nvim_win_get_buf(win)), other, "the window keeps its buffer")
+        eq(name_in(win), spelled(other), "the window keeps its buffer")
         diff.clear()
         vim.cmd("silent! tabonly! | silent! only!")
       end
@@ -183,7 +195,7 @@ return function(H)
         else
           diff.diff_origin()
         end
-        eq(api.nvim_buf_get_name(api.nvim_win_get_buf(win)), one, vim.inspect(args))
+        eq(name_in(win), spelled(one), vim.inspect(args))
         eq(vim.wo[win].diff, false)
         eq(require("diff.core.scratch").active_count(), 0, "nothing left behind")
         vim.cmd("silent! only!")
@@ -201,7 +213,7 @@ return function(H)
     run("view=tab target=" .. two)
     eq(diffed(), "one <> two")
     for _, info in ipairs(vim.fn.getbufinfo({ buflisted = 1 })) do
-      eq(info.name, one, "a listed buffer")
+      eq(spelled(info.name), spelled(one), "a listed buffer")
     end
   end)
 

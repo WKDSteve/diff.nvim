@@ -30,12 +30,17 @@ return function(H)
   ok(not image_compare.is_image_file_spec(svg), "svg is excluded -- it's text, not a raster format")
   vim.fn.delete(svg)
 
+  -- Neovim 0.13 on Windows: `tempname()` has `/`, `expand()` of it `\`
+  local function norm(path)
+    return path and vim.fs.normalize(path, { expand_env = false })
+  end
+
   -- A readable raster-image path IS an image spec, and expands correctly.
   local png = vim.fn.tempname() .. ".png"
   vim.fn.writefile({ "not a real png, extension is all that matters here" }, png)
   local is_img, expanded = image_compare.is_image_file_spec(png)
   ok(is_img, "a readable .png path is an image spec")
-  eq(expanded, vim.fn.expand(png), "is_image_file_spec returns the expanded path")
+  eq(norm(expanded), norm(vim.fn.expand(png)), "is_image_file_spec returns the expanded path")
 
   -- maybe_compare: only fires when BOTH sides qualify ----------------------
   ok(
@@ -78,8 +83,8 @@ return function(H)
     ok(handled_pair, "maybe_compare claims the pair when images.nvim is installed")
     ok(captured ~= nil, "and hands it to images.gallery")
     eq(#captured.paths, 2, "with exactly two paths")
-    eq(captured.paths[1], vim.fn.expand(png), "the source path, expanded")
-    eq(captured.paths[2], vim.fn.expand(png_b), "the target path, expanded")
+    eq(norm(captured.paths[1]), norm(vim.fn.expand(png)), "the source path, expanded")
+    eq(norm(captured.paths[2]), norm(vim.fn.expand(png_b)), "the target path, expanded")
     eq(captured.columns, 2, "and two columns, so the pair sits side by side")
 
     -- The extension check is case-insensitive -- .JPEG matched above.

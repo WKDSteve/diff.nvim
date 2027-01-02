@@ -13,7 +13,6 @@
 --- (`core.git`'s explicit-path spec), the same renderer every other :Diff
 --- view/output combination already goes through.
 
-local fn = vim.fn
 local api = vim.api
 
 local lib_git = require("lib.nvim.git")

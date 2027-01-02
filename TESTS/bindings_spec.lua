@@ -216,14 +216,16 @@ return function(H)
   do
     register({})
     local core = require("diff.core")
-    local saved = { core.run, core.run_buffers, vim.notify }
+    -- the handler's own message goes to the toasts of lib.nvim, not to vim.notify
+    local notify = require("diff.util.notify")
+    local saved = { core.run, core.run_buffers, notify.error }
     local seen, said = {}, {}
     -- Test doubles over a typed surface; restored right after the case.
     core.run = function(raw)
       seen[#seen + 1] = raw
     end
     core.run_buffers = core.run
-    vim.notify = function(msg)
+    notify.error = function(msg)
       said[#said + 1] = tostring(msg)
     end
     ---@param line string
@@ -261,7 +263,7 @@ return function(H)
       vim.cmd(line)
       eq(seen[1], (line:gsub("^%S+ ", "")), line .. " reaches the handler as typed")
     end
-    core.run, core.run_buffers, vim.notify = unpack(saved, 1, 3)
+    core.run, core.run_buffers, notify.error = unpack(saved, 1, 3)
   end
 
   -- :DiffOrig and :DiffExit reach their features -----------------------------

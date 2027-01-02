@@ -188,7 +188,10 @@ function M.compare(nodes, ctx, run)
     api.nvim_set_current_win(plan.win)
   end
   run = run or function(args)
-    require("diff").run(args)
+    -- For LuaLS `require("diff")` is lib.nvim's `lib.lua.diff` (same name at the end of the path).
+    local diff = require("diff")
+    ---@cast diff DiffNvim.Main
+    diff.run(args)
   end
   run(plan.args)
   return true

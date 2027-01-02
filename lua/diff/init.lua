@@ -17,6 +17,7 @@
 ---   })
 --- <
 
+---@class DiffNvim.Main
 local M = {}
 
 ---@type boolean # set only once the config merge and the bindings have completed

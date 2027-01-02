@@ -332,6 +332,11 @@ function M.run(raw_args, run_opts)
     end
   end
   local path = table.concat(path_words, " ")
+  -- A word of the command line, not yet the name: <Tab> writes a blank as `\ `, and `~` and
+  -- `$VAR` stand for folders. A file that is there as typed is taken as it is.
+  if path ~= "" and vim.fn.filereadable(path) ~= 1 then
+    path = resolve.spec_path((path:gsub("\\([ \t])", "%1")))
+  end
   local bufname = (path ~= "") and path or api.nvim_buf_get_name(source_bufnr)
 
   -- ctx.anchor carries this same `bufname` into every later git:<rev>:<path>

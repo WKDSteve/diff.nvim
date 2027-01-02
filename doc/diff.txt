@@ -570,7 +570,9 @@ List the commits that touched a file (`git log --follow`, so a rename is
 tracked back through it), newest first, in a picker (uses the same picker as
 |:Diff|, see |diff-picker-resolution|). Picking one diffs that commit against
 its parent; `view=`/`output=` apply exactly as they do for |:Diff|. `path`
-defaults to the current buffer's file.
+defaults to the current buffer's file. In `path`, a blank is written as `\ `
+(what <Tab> inserts; a blank typed as it is works too), and `~`/`$VAR` are
+expanded. A file that is there exactly as typed is taken as it is.
 
 Across a rename, the diff still compares the right two paths — the file's
 name at the picked commit against its name at the parent — via the

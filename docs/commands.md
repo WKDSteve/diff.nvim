@@ -276,7 +276,9 @@ tracked back through it), newest first, in a picker (the same picker as
 Picking one diffs that commit against its parent — `view=`/`output=` apply
 to that diff exactly as they do for `:Diff`. `path` defaults to the current
 buffer's file; give one explicitly to browse a different file's history
-without switching to it first.
+without switching to it first. In `path`, a blank is written as `\ ` (what
+`<Tab>` inserts; a blank typed as it is works too), and `~`/`$VAR` are
+expanded. A file that is there exactly as typed is taken as it is.
 
 Requires the same `git`/`vim.system` availability as `git:{rev}` above.
 Across a rename, the diff still compares the right two paths — the file's

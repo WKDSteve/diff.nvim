@@ -774,4 +774,55 @@ return function(H)
 
     eq(calls, 1, "a picker answering twice still produces exactly one on_done from :DiffHistory")
   end
+
+  -- M.run -- the path as the command line spells it --------------------------
+  do
+    local dir = H.tmpdir()
+    local spaced = dir .. "sp ace.txt"
+    local dollar = dir .. "d$unset_here.txt"
+    for _, path in ipairs({ spaced, dollar }) do
+      vim.fn.writefile({ "x" }, path)
+    end
+    vim.env.DIFF_HISTORY_SPEC_DIR = (dir:gsub("[/\\]$", ""))
+
+    local log, asked = history.log, nil
+    history.log = function(bufname)
+      asked = bufname
+    end
+
+    ---@param raw string
+    ---@return string|nil
+    local function path_of(raw)
+      asked = nil
+      history.run(raw)
+      return asked and vim.fs.normalize(asked, { expand_env = false })
+    end
+
+    ---@param path string
+    ---@return string
+    local function norm(path)
+      return vim.fs.normalize(path, { expand_env = false })
+    end
+
+    local done, err = pcall(function()
+      eq(
+        path_of(dir .. "sp\\ ace.txt output=stat"),
+        norm(spaced),
+        "the escaped blank that <Tab> writes is a blank of the name"
+      )
+      eq(path_of(spaced), norm(spaced), "a blank typed as it is stays one")
+      eq(
+        path_of("$DIFF_HISTORY_SPEC_DIR/sp\\ ace.txt"),
+        norm(spaced),
+        "$VAR is expanded, as :Diff target= does"
+      )
+      eq(path_of(dollar), norm(dollar), "a file that is there as typed is that file")
+    end)
+    history.log = log
+    vim.env.DIFF_HISTORY_SPEC_DIR = nil
+    vim.fn.delete(dir, "rf")
+    if not done then
+      error(err, 0)
+    end
+  end
 end

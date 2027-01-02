@@ -101,8 +101,9 @@ end
 ---@return boolean refused
 local function loose_words(ctx, usage)
   local loose = {}
-  for _, word in ipairs(ctx.raw.fargs or {}) do
-    -- the shape core's `parse_args` picks up, wherever it stands in the word
+  -- the raw line, not `fargs`: core splits it at every blank, so `a\\ b` is two words there too
+  for word in (ctx.raw.args or ""):gmatch("%S+") do
+    -- the shape core's `parse_args` picks up, wherever it stands in the word; `key=` counts as the key left out
     if not word:find("%a=") then
       loose[#loose + 1] = ("'%s'"):format(word)
     end
@@ -135,12 +136,12 @@ function M.register(cfg)
           path = {},
           kv = { kv("target"), kv("source"), kv("base"), kv("view"), kv("output") },
           run = function(ctx)
-            -- ctx.range.range is 0 when no real range was given; only then
-            -- are line1/line2 meaningless (both default to the cursor line).
             local usage = " [target=…] [source=…] [base=…] [view=…] [output=…]"
             if loose_words(ctx, names.diff .. usage) then
               return
             end
+            -- ctx.range.range is 0 when no real range was given; only then
+            -- are line1/line2 meaningless (both default to the cursor line).
             local range = (ctx.range.range and ctx.range.range > 0)
                 and { line1 = ctx.range.line1, line2 = ctx.range.line2 }
               or nil

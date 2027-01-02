@@ -190,26 +190,29 @@ return function(H)
     vim.notify = function(msg)
       said[#said + 1] = tostring(msg)
     end
-    for _, line in ipairs({
-      "DiffClear all",
-      "DiffOrig now",
-      "DiffExit now",
-      "DiffProfile review strict",
-    }) do
-      said = {}
-      vim.cmd(line)
-      vim.wait(200, function()
-        return #said > 0
-      end)
-      ok(
-        table.concat(said, "\n"):find("unexpected argument", 1, true) ~= nil,
-        line .. " names the word"
-      )
-    end
-    eq(runs, 0, "and no handler ran")
-    vim.cmd("DiffProfile review")
-    eq(runs, 1, "a call with its one word still runs")
+    local passed, why = pcall(function()
+      for _, line in ipairs({
+        "DiffClear all",
+        "DiffOrig now",
+        "DiffExit now",
+        "DiffProfile review strict",
+      }) do
+        said = {}
+        vim.cmd(line)
+        vim.wait(200, function()
+          return #said > 0
+        end)
+        ok(
+          table.concat(said, "\n"):find("unexpected argument", 1, true) ~= nil,
+          line .. " names the word"
+        )
+      end
+      eq(runs, 0, "and no handler ran")
+      vim.cmd("DiffProfile review")
+      eq(runs, 1, "a call with its one word still runs")
+    end)
     core.clear, origin.run, exit.exit, profile.set, vim.notify = unpack(saved, 1, 5)
+    assert(passed, why)
   end
 
   -- :Diff and :DiffBuffers name a loose word, every working spelling stays ---
@@ -228,42 +231,45 @@ return function(H)
     notify.error = function(msg)
       said[#said + 1] = tostring(msg)
     end
-    ---@param line string
-    ---@param word string
-    local function refused(line, word)
-      seen, said = {}, {}
-      vim.cmd(line)
-      vim.wait(200, function()
-        return #said > 0
-      end)
-      ok(table.concat(said, "\n"):find(word, 1, true) ~= nil, line .. " names " .. word)
-      eq(#seen, 0, line .. " does not run")
-    end
-    refused("Diff foo", "'foo'")
-    -- a misspelled key is not refused here: core warns about it and runs without it
-    for _, line in ipairs({ "Diff taget=x", "DiffBuffers vew=tab" }) do
-      seen, said = {}, {}
-      vim.cmd(line)
-      eq(seen[1], (line:gsub("^%S+ ", "")), line .. " reaches the handler, which warns")
-    end
-    refused("DiffBuffers tab", "'tab'")
-    refused("Diff target = x", "'=', 'x'")
-    -- a value with blanks never arrived: it was cut at the first one
-    refused("Diff target=git:HEAD:my file.lua", "'file.lua'")
-    refused('Diff target="a b.txt"', "unexpected argument")
-    for _, line in ipairs({
-      "Diff target=",
-      "Diff source=local.txt target= output=stat",
-      "Diff target=a view=inline view=tab",
-      "Diff --view=inline",
-      "Diff target=a\\ b.txt",
-      "DiffBuffers output=stat",
-    }) do
-      seen, said = {}, {}
-      vim.cmd(line)
-      eq(seen[1], (line:gsub("^%S+ ", "")), line .. " reaches the handler as typed")
-    end
+    local passed, why = pcall(function()
+      ---@param line string
+      ---@param word string
+      local function refused(line, word)
+        seen, said = {}, {}
+        vim.cmd(line)
+        vim.wait(200, function()
+          return #said > 0
+        end)
+        ok(table.concat(said, "\n"):find(word, 1, true) ~= nil, line .. " names " .. word)
+        eq(#seen, 0, line .. " does not run")
+      end
+      refused("Diff foo", "'foo'")
+      -- a misspelled key is not refused here: core warns about it and runs without it
+      for _, line in ipairs({ "Diff taget=x", "DiffBuffers vew=tab" }) do
+        seen, said = {}, {}
+        vim.cmd(line)
+        eq(seen[1], (line:gsub("^%S+ ", "")), line .. " reaches the handler, which warns")
+      end
+      refused("DiffBuffers tab", "'tab'")
+      refused("Diff target = x", "'=', 'x'")
+      -- a value with blanks never arrived: it was cut at the first one
+      refused("Diff target=git:HEAD:my file.lua", "'file.lua'")
+      refused('Diff target="a b.txt"', "unexpected argument")
+      refused("Diff target=a\\ b.txt", "'b.txt'")
+      for _, line in ipairs({
+        "Diff target=",
+        "Diff source=local.txt target= output=stat",
+        "Diff target=a view=inline view=tab",
+        "Diff --view=inline",
+        "DiffBuffers output=stat",
+      }) do
+        seen, said = {}, {}
+        vim.cmd(line)
+        eq(seen[1], (line:gsub("^%S+ ", "")), line .. " reaches the handler as typed")
+      end
+    end)
     core.run, core.run_buffers, notify.error = unpack(saved, 1, 3)
+    assert(passed, why)
   end
 
   -- :DiffOrig and :DiffExit reach their features -----------------------------

@@ -216,7 +216,8 @@ default; `"replace"` resets the list to just the latest diff each time). See
 ### A path with a blank in it
 
 A value of `key=value` ends at the first blank, so `:Diff target=my notes.md`
-reads `target=my` and a stray word. From Lua the same arguments can be given
+has the stray word `notes.md`: the command names it and does
+not run, with or without a backslash before the blank. From Lua the same arguments can be given
 as a table, where a value is taken as it is:
 
 ```lua

@@ -120,6 +120,7 @@ function M.register(cfg)
     })
 
     composer.verb(names.diff_clear, {
+      strict = true,
       desc = "Close all :Diff windows and disable diffmode",
       routes = {
         {
@@ -163,6 +164,7 @@ function M.register(cfg)
 
   if cfg.features.diff_origin then
     composer.verb(names.diff_orig, {
+      strict = true,
       desc = "Diff current buffer against its on-disk saved version",
       routes = {
         {
@@ -177,6 +179,7 @@ function M.register(cfg)
 
   if cfg.features.diff_exit then
     composer.verb(names.diff_exit, {
+      strict = true,
       desc = "Leave diff mode (diffoff!) from anywhere",
       routes = {
         {
@@ -194,6 +197,7 @@ function M.register(cfg)
     local notify = require("diff.util.notify")
 
     composer.verb(names.diff_profile, {
+      strict = true,
       desc = "Apply a named 'diffopt' profile  :DiffProfile {name}",
       routes = {
         {

@@ -173,6 +173,45 @@ return function(H)
     core.clear = saved_clear
   end
 
+  -- a word too many is named, and nothing runs -------------------------------
+  do
+    register({})
+    local core = require("diff.core")
+    local origin = require("diff.features.origin")
+    local exit = require("diff.features.exit")
+    local profile = require("diff.features.diffopt_profile")
+    local saved = { core.clear, origin.run, exit.exit, profile.set, vim.notify }
+    local runs, said = 0, {}
+    local function ran()
+      runs = runs + 1
+    end
+    -- Test doubles over a typed surface; restored right after the case.
+    core.clear, origin.run, exit.exit, profile.set = ran, ran, ran, ran
+    vim.notify = function(msg)
+      said[#said + 1] = tostring(msg)
+    end
+    for _, line in ipairs({
+      "DiffClear all",
+      "DiffOrig now",
+      "DiffExit now",
+      "DiffProfile review strict",
+    }) do
+      said = {}
+      vim.cmd(line)
+      vim.wait(200, function()
+        return #said > 0
+      end)
+      ok(
+        table.concat(said, "\n"):find("unexpected argument", 1, true) ~= nil,
+        line .. " names the word"
+      )
+    end
+    eq(runs, 0, "and no handler ran")
+    vim.cmd("DiffProfile review")
+    eq(runs, 1, "a call with its one word still runs")
+    core.clear, origin.run, exit.exit, profile.set, vim.notify = unpack(saved, 1, 5)
+  end
+
   -- :DiffOrig and :DiffExit reach their features -----------------------------
   do
     register({})

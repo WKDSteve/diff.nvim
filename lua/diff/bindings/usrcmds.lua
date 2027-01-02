@@ -93,6 +93,33 @@ local function kv(key)
   }
 end
 
+---@internal
+---Name the words of `:Diff`/`:DiffBuffers` that are no `key=value`: core reads only those, so the rest used to vanish.
+---Not `strict`: that would refuse a misspelled key too, which core warns about and then runs without.
+---@param ctx Lib.UserCmd.Composer.Ctx
+---@param usage string  The command as it can be typed
+---@return boolean refused
+local function loose_words(ctx, usage)
+  local loose = {}
+  for _, word in ipairs(ctx.raw.fargs or {}) do
+    -- the shape core's `parse_args` picks up, wherever it stands in the word
+    if not word:find("%a=") then
+      loose[#loose + 1] = ("'%s'"):format(word)
+    end
+  end
+  if #loose == 0 then
+    return false
+  end
+  require("diff.util.notify").error(
+    ("unexpected argument%s: %s\n  :%s"):format(
+      #loose > 1 and "s" or "",
+      table.concat(loose, ", "),
+      usage
+    )
+  )
+  return true
+end
+
 ---Register all commands. Idempotent at the nvim level (re-creates cleanly).
 ---@param cfg DiffNvim.Config
 ---@return nil
@@ -110,6 +137,10 @@ function M.register(cfg)
           run = function(ctx)
             -- ctx.range.range is 0 when no real range was given; only then
             -- are line1/line2 meaningless (both default to the cursor line).
+            local usage = " [target=…] [source=…] [base=…] [view=…] [output=…]"
+            if loose_words(ctx, names.diff .. usage) then
+              return
+            end
             local range = (ctx.range.range and ctx.range.range > 0)
                 and { line1 = ctx.range.line1, line2 = ctx.range.line2 }
               or nil
@@ -139,6 +170,9 @@ function M.register(cfg)
           path = {},
           kv = { kv("view"), kv("output") },
           run = function(ctx)
+            if loose_words(ctx, names.diff_buffers .. " [view=…] [output=…]") then
+              return
+            end
             core.run_buffers(ctx.raw.args or "")
           end,
         },

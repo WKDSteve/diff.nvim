@@ -238,11 +238,14 @@ return function(H)
       eq(#seen, 0, line .. " does not run")
     end
     refused("Diff foo", "'foo'")
-    -- a misspelled key: the word and the keys there are
-    refused("Diff taget=x", "'taget=x'")
-    refused("Diff taget=x", "[target=<value>]")
-    refused("DiffBuffers vew=tab", "'vew=tab'")
-    refused("DiffBuffers vew=tab", "[view=<value>]")
+    -- a misspelled key is not refused here: core warns about it and runs without it
+    for _, line in ipairs({ "Diff taget=x", "DiffBuffers vew=tab" }) do
+      seen, said = {}, {}
+      vim.cmd(line)
+      eq(seen[1], (line:gsub("^%S+ ", "")), line .. " reaches the handler, which warns")
+    end
+    refused("DiffBuffers tab", "'tab'")
+    refused("Diff target = x", "'=', 'x'")
     -- a value with blanks never arrived: it was cut at the first one
     refused("Diff target=git:HEAD:my file.lua", "'file.lua'")
     refused('Diff target="a b.txt"', "unexpected argument")
@@ -250,6 +253,7 @@ return function(H)
       "Diff target=",
       "Diff source=local.txt target= output=stat",
       "Diff target=a view=inline view=tab",
+      "Diff --view=inline",
       "Diff target=a\\ b.txt",
       "DiffBuffers output=stat",
     }) do

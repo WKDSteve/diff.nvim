@@ -50,7 +50,7 @@ function M.fetch(url, label, opts, callback)
     callback(nil, label .. ": URL sources require Neovim 0.10+ (vim.system)")
     return
   end
-  if vim.fn.executable("curl") ~= 1 then
+  if not require("lib.nvim.cross.executable").installed("curl") then
     -- The reason and this host's install command come out of
     -- docs/install.json. `lines`, not `check`: this module never notifies
     -- (see the header) -- the error travels back through `callback`, and a

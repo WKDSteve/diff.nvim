@@ -3,6 +3,18 @@
 
 local M = {}
 
+---Whether `bin` is installed: on Windows a file of the current folder alone does not count. The report also runs when
+---lib.nvim is missing or too old (it says so), then it is what `executable()` answers.
+---@param bin string
+---@return boolean
+local function installed(bin)
+  local ok, executable = pcall(require, "lib.nvim.cross.executable")
+  if ok and type(executable.installed) == "function" then
+    return executable.installed(bin)
+  end
+  return vim.fn.executable(bin) == 1
+end
+
 ---@return nil
 function M.check()
   vim.health.start("diff")
@@ -45,7 +57,7 @@ function M.check()
     )
   end
 
-  if type(vim.system) == "function" and vim.fn.executable("git") == 1 then
+  if type(vim.system) == "function" and installed("git") then
     vim.health.ok("git + vim.system available (target=git:<rev> / source=git:<rev>)")
   elseif type(vim.system) ~= "function" then
     vim.health.warn(
@@ -59,7 +71,7 @@ function M.check()
     )
   end
 
-  if type(vim.system) == "function" and vim.fn.executable("curl") == 1 then
+  if type(vim.system) == "function" and installed("curl") then
     vim.health.ok("curl + vim.system available (target=http(s):// / source=http(s)://)")
   elseif type(vim.system) ~= "function" then
     vim.health.warn(

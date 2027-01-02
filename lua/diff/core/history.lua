@@ -124,7 +124,7 @@ function M.log(bufname, max_entries, cb)
   if type(vim.system) ~= "function" then
     return cb(nil, "file history requires Neovim 0.10+ (vim.system)")
   end
-  if fn.executable("git") ~= 1 then
+  if not require("lib.nvim.cross.executable").installed("git") then
     return cb(nil, "git executable not found on PATH")
   end
   if type(bufname) ~= "string" or bufname == "" then

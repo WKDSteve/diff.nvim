@@ -89,7 +89,7 @@ end
 function M.resolve(spec, bufname, label, cb)
   label = label or "target"
 
-  if fn.executable("git") ~= 1 then
+  if not require("lib.nvim.cross.executable").installed("git") then
     return cb(nil, label .. ": git executable not found on PATH")
   end
 

@@ -212,6 +212,54 @@ return function(H)
     core.clear, origin.run, exit.exit, profile.set, vim.notify = unpack(saved, 1, 5)
   end
 
+  -- :Diff and :DiffBuffers name a loose word, every working spelling stays ---
+  do
+    register({})
+    local core = require("diff.core")
+    local saved = { core.run, core.run_buffers, vim.notify }
+    local seen, said = {}, {}
+    -- Test doubles over a typed surface; restored right after the case.
+    core.run = function(raw)
+      seen[#seen + 1] = raw
+    end
+    core.run_buffers = core.run
+    vim.notify = function(msg)
+      said[#said + 1] = tostring(msg)
+    end
+    ---@param line string
+    ---@param word string
+    local function refused(line, word)
+      seen, said = {}, {}
+      vim.cmd(line)
+      vim.wait(200, function()
+        return #said > 0
+      end)
+      ok(table.concat(said, "\n"):find(word, 1, true) ~= nil, line .. " names " .. word)
+      eq(#seen, 0, line .. " does not run")
+    end
+    refused("Diff foo", "'foo'")
+    -- a misspelled key: the word and the keys there are
+    refused("Diff taget=x", "'taget=x'")
+    refused("Diff taget=x", "[target=<value>]")
+    refused("DiffBuffers vew=tab", "'vew=tab'")
+    refused("DiffBuffers vew=tab", "[view=<value>]")
+    -- a value with blanks never arrived: it was cut at the first one
+    refused("Diff target=git:HEAD:my file.lua", "'file.lua'")
+    refused('Diff target="a b.txt"', "unexpected argument")
+    for _, line in ipairs({
+      "Diff target=",
+      "Diff source=local.txt target= output=stat",
+      "Diff target=a view=inline view=tab",
+      "Diff target=a\\ b.txt",
+      "DiffBuffers output=stat",
+    }) do
+      seen, said = {}, {}
+      vim.cmd(line)
+      eq(seen[1], (line:gsub("^%S+ ", "")), line .. " reaches the handler as typed")
+    end
+    core.run, core.run_buffers, vim.notify = unpack(saved, 1, 3)
+  end
+
   -- :DiffOrig and :DiffExit reach their features -----------------------------
   do
     register({})
